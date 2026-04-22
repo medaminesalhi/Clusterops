@@ -1,0 +1,24 @@
+- name: Create jmx exporter directory
+  file:
+    path: /opt/jmx_exporter
+    state: directory
+    mode: '0755'
+
+- name: Download JMX Exporter agent
+  get_url:
+    url: https://repo1.maven.org/maven2/io/prometheus/jmx/jmx_prometheus_javaagent/1.0.1/jmx_prometheus_javaagent-1.0.1.jar
+    dest: /opt/jmx_exporter/jmx_prometheus_javaagent.jar
+    mode: '0644'
+
+- name: Write basic jmx exporter config
+  copy:
+    dest: /opt/jmx_exporter/config.yml
+    content: |
+      lowercaseOutputName: true
+      lowercaseOutputLabelNames: true
+      rules:
+        - pattern: ".*"
+
+- name: Debug message
+  debug:
+    msg: "JMX exporter téléchargé sur {{ inventory_hostname }}. L’injection JVM doit être adaptée au service Java exact."

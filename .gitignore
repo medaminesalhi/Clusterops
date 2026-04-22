@@ -1,0 +1,76 @@
+# ===== OS =====
+.DS_Store
+Thumbs.db
+
+# ===== IDE =====
+.vscode/
+.idea/
+
+# ===== Python =====
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+*.sqlite3
+venv/
+.venv/
+env/
+
+# ===== Flask / backend =====
+instance/
+*.pid
+logs/
+backend/logs/
+*.tmp
+
+# ===== Angular / frontend =====
+node_modules/
+dist/
+.angular/
+coverage/
+
+# ===== Environment files =====
+.env
+.env.*
+!.env.example
+
+# ===== Archives / compressed big data packages =====
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.bz2
+*.7z
+*.rar
+
+# ===== Big Data compressed folders / packages =====
+hadoop/
+hadoop-*/
+spark/
+spark-*/
+kafka/
+kafka-*/
+
+# ===== If you keep archives in specific folders =====
+archives/
+downloads/
+packages/
+binaries/
+
+# ===== Ansible / generated / deployment artifacts =====
+*.retry
+inventory.generated
+Vagrantfile.generated
+generated/
+tmp/
+temp/
+
+# ===== Virtual machines / Vagrant =====
+.vagrant/
+
+# ===== Optional large binaries =====
+*.iso
+*.img
+*.box

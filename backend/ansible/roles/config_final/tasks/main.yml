@@ -1,0 +1,240 @@
+---
+- name: "CONFIG FINAL | Vérifier que le groupe master existe"
+  assert:
+    that:
+      - hadoop_master_group in groups
+      - (groups[hadoop_master_group] | length) > 0
+    fail_msg: "Le groupe master '{{ hadoop_master_group }}' est absent ou vide."
+
+- name: "CONFIG FINAL | Vérifier que le groupe workers existe"
+  assert:
+    that:
+      - hadoop_workers_group in groups
+      - (groups[hadoop_workers_group] | length) > 0
+    fail_msg: "Le groupe workers '{{ hadoop_workers_group }}' est absent ou vide."
+
+- name: "CONFIG FINAL | Définir l'hôte NameNode principal"
+  set_fact:
+    config_final_namenode_host: "{{ (namenode_host | default('') | trim) if ((namenode_host | default('') | trim | length) > 0) else groups[hadoop_master_group][0] }}"
+
+- name: "CONFIG FINAL | Construire la liste des noeuds Hadoop"
+  set_fact:
+    hadoop_all_nodes: "{{ (groups[hadoop_master_group] + groups[hadoop_workers_group]) | unique }}"
+
+- name: "CONFIG FINAL | Construire la liste des noms à nettoyer du loopback"
+  set_fact:
+    cluster_hostnames_to_clean: "{{ (hadoop_all_nodes + (hadoop_all_nodes | map('regex_replace', '\\..*$', '') | list)) | unique }}"
+
+# =========================================================
+# Correction /etc/hosts
+# =========================================================
+
+- name: "CONFIG FINAL | Supprimer les lignes 127.x.x.x contenant un nom du cluster"
+  become: true
+  lineinfile:
+    path: /etc/hosts
+    regexp: "^127\\.[0-9]+\\.[0-9]+\\.[0-9]+\\s+.*\\b{{ item }}\\b.*$"
+    state: absent
+    backup: true
+  loop: "{{ cluster_hostnames_to_clean }}"
+  when:
+    - manage_etc_hosts | bool
+    - remove_loopback_cluster_hostnames | bool
+
+- name: "CONFIG FINAL | Ajouter les bonnes entrées Hadoop dans /etc/hosts"
+  become: true
+  blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} ANSIBLE MANAGED HADOOP HOSTS"
+    block: |
+      {% for host in hadoop_all_nodes %}
+      {% set host_ip = hostvars[host].get('ansible_host', hostvars[host].get('ansible_default_ipv4', {}).get('address', host)) %}
+      {% set short_name = host.split('.')[0] %}
+      {% if add_short_hostnames | bool %}
+      {{ host_ip }} {{ host }} {{ short_name }}
+      {% else %}
+      {{ host_ip }} {{ host }}
+      {% endif %}
+      {% endfor %}
+  when: manage_etc_hosts | bool
+
+# =========================================================
+# Détection du vrai dossier Hadoop
+# =========================================================
+
+- name: "CONFIG FINAL | Vérifier le chemin Hadoop sans suivre le lien"
+  become: true
+  stat:
+    path: "{{ hadoop_home }}"
+    follow: false
+  register: hadoop_home_lstat
+
+- name: "CONFIG FINAL | Vérifier le chemin Hadoop réel"
+  become: true
+  stat:
+    path: "{{ hadoop_home }}"
+    follow: true
+  register: hadoop_home_stat
+
+- name: "CONFIG FINAL | Vérifier que Hadoop existe"
+  assert:
+    that:
+      - hadoop_home_stat.stat.exists
+    fail_msg: "Le chemin Hadoop '{{ hadoop_home }}' n'existe pas."
+
+- name: "CONFIG FINAL | Définir le vrai dossier Hadoop"
+  set_fact:
+    hadoop_real_home: "{{ hadoop_home_stat.stat.path if (hadoop_home_lstat.stat.islnk | default(false)) else hadoop_home }}"
+
+# =========================================================
+# Permissions Hadoop
+# =========================================================
+
+- name: "CONFIG FINAL | Créer le dossier logs Hadoop"
+  become: true
+  file:
+    path: "{{ hadoop_logs_dir }}"
+    state: directory
+    owner: "{{ hadoop_user }}"
+    group: "{{ hadoop_group }}"
+    mode: "0755"
+
+- name: "CONFIG FINAL | Corriger owner/group de l'installation Hadoop réelle"
+  become: true
+  file:
+    path: "{{ hadoop_real_home }}"
+    state: directory
+    owner: "{{ hadoop_user }}"
+    group: "{{ hadoop_group }}"
+    recurse: true
+
+- name: "CONFIG FINAL | Corriger permissions de l'installation Hadoop réelle"
+  become: true
+  file:
+    path: "{{ hadoop_real_home }}"
+    state: directory
+    mode: "0755"
+    recurse: true
+
+- name: "CONFIG FINAL | Corriger owner/group du dossier logs"
+  become: true
+  file:
+    path: "{{ hadoop_logs_dir }}"
+    state: directory
+    owner: "{{ hadoop_user }}"
+    group: "{{ hadoop_group }}"
+    recurse: true
+
+# =========================================================
+# Répertoires HDFS
+# =========================================================
+
+- name: "CONFIG FINAL | Créer le dossier NameNode"
+  become: true
+  file:
+    path: "{{ hdfs_namenode_dir }}"
+    state: directory
+    owner: "{{ hadoop_user }}"
+    group: "{{ hadoop_group }}"
+    mode: "0755"
+  when: inventory_hostname == config_final_namenode_host
+
+- name: "CONFIG FINAL | Créer le dossier DataNode"
+  become: true
+  file:
+    path: "{{ hdfs_datanode_dir }}"
+    state: directory
+    owner: "{{ hadoop_user }}"
+    group: "{{ hadoop_group }}"
+    mode: "0755"
+  when: inventory_hostname in groups[hadoop_workers_group]
+
+# =========================================================
+# Formatage NameNode
+# =========================================================
+
+# =========================================================
+# Formatage NameNode
+# =========================================================
+
+- name: "CONFIG FINAL | Formater le NameNode"
+  become: true
+  become_user: "{{ hadoop_user }}"
+  shell: "{{ hadoop_home }}/bin/hdfs namenode -format -force -nonInteractive"
+  args:
+    executable: /bin/bash
+  when:
+    - inventory_hostname == config_final_namenode_host
+
+# =========================================================
+# Démarrage HDFS
+# =========================================================
+
+- name: "CONFIG FINAL | Démarrer NameNode"
+  become: true
+  become_user: "{{ hadoop_user }}"
+  shell: "{{ hadoop_home }}/bin/hdfs --daemon start namenode"
+  args:
+    executable: /bin/bash
+  changed_when: false
+  when:
+    - start_hdfs | bool
+    - inventory_hostname == config_final_namenode_host
+
+- name: "CONFIG FINAL | Attendre que le NameNode réponde"
+  wait_for:
+    host: "127.0.0.1"
+    port: 9870
+    delay: 2
+    timeout: 45
+  when:
+    - start_hdfs | bool
+    - inventory_hostname == config_final_namenode_host
+
+- name: "CONFIG FINAL | Démarrer SecondaryNameNode"
+  become: true
+  become_user: "{{ hadoop_user }}"
+  shell: "{{ hadoop_home }}/bin/hdfs --daemon start secondarynamenode"
+  args:
+    executable: /bin/bash
+  changed_when: false
+  when:
+    - start_hdfs | bool
+    - inventory_hostname == config_final_namenode_host
+
+- name: "CONFIG FINAL | Démarrer DataNode"
+  become: true
+  become_user: "{{ hadoop_user }}"
+  shell: "{{ hadoop_home }}/bin/hdfs --daemon start datanode"
+  args:
+    executable: /bin/bash
+  changed_when: false
+  when:
+    - start_hdfs | bool
+    - inventory_hostname in groups[hadoop_workers_group]
+
+# =========================================================
+# Démarrage YARN
+# =========================================================
+
+- name: "CONFIG FINAL | Démarrer ResourceManager"
+  become: true
+  become_user: "{{ hadoop_user }}"
+  shell: "{{ hadoop_home }}/bin/yarn --daemon start resourcemanager"
+  args:
+    executable: /bin/bash
+  changed_when: false
+  when:
+    - start_yarn | bool
+    - inventory_hostname == config_final_namenode_host
+
+- name: "CONFIG FINAL | Démarrer NodeManager"
+  become: true
+  become_user: "{{ hadoop_user }}"
+  shell: "{{ hadoop_home }}/bin/yarn --daemon start nodemanager"
+  args:
+    executable: /bin/bash
+  changed_when: false
+  when:
+    - start_yarn | bool
+    - inventory_hostname in groups[hadoop_workers_group]
