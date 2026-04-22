@@ -1,0 +1,221 @@
+<div class="ssh-page">
+  <section class="info-banner page-card">
+    <div class="info-left">
+      <span class="section-tag">Connexion sécurisée</span>
+      <h2 class="page-title">Connexion SSH au poste cible</h2>
+      <p class="page-subtitle">
+        Cette étape permet d’établir une connexion sécurisée avec la machine distante
+        qui hébergera le cluster Big Data.
+      </p>
+    </div>
+
+    <div class="info-right">
+      <h3>Rappels importants</h3>
+      <ul>
+        <li>OpenSSH Server doit être installé sur la machine cible</li>
+        <li>Le service <strong>sshd</strong> doit être démarré</li>
+        <li>Le port <strong>22/TCP</strong> doit être autorisé</li>
+        <li>Les identifiants doivent être valides</li>
+        <li>La machine doit être joignable sur le réseau</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="top-grid">
+    <div class="page-card form-card">
+      <div class="card-head">
+        <div>
+          <h3>Formulaire de connexion</h3>
+          <p>Saisissez les coordonnées du poste distant.</p>
+        </div>
+
+        <div
+          class="status-badge"
+          [class.idle]="status() === 'idle'"
+          [class.running]="status() === 'running'"
+          [class.ok]="status() === 'ok'"
+          [class.error]="status() === 'error'"
+        >
+          <span *ngIf="status() === 'idle'">Prêt</span>
+          <span *ngIf="status() === 'running'">En cours…</span>
+          <span *ngIf="status() === 'ok'">Connexion validée</span>
+          <span *ngIf="status() === 'error'">Erreur</span>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="ip">Adresse IP / Hostname</label>
+          <input id="ip" type="text" [(ngModel)]="ip" placeholder="192.168.1.193" />
+        </div>
+
+        <div class="field">
+          <label for="user">Nom d’utilisateur</label>
+          <input id="user" type="text" [(ngModel)]="user" placeholder="clusteradmin" />
+        </div>
+
+        <div class="field full-width">
+          <label for="password">Mot de passe</label>
+          <input id="password" type="password" [(ngModel)]="password" placeholder="••••••••" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary-btn" (click)="testConnection()" >
+          {{ loading() ? 'Connexion…' : 'Tester la connexion SSH' }}
+        </button>
+
+        <button class="ghost-btn" (click)="clearSession()">Effacer la session</button>
+      </div>
+    </div>
+
+    <div class="page-card session-card">
+      <h3>Résumé de session</h3>
+
+      <div class="summary-list">
+        <div class="summary-item">
+          <span>Hôte cible</span>
+          <strong>{{ ip || 'Non défini' }}</strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Utilisateur</span>
+          <strong>{{ user || 'Non défini' }}</strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Port SSH</span>
+          <strong>22</strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Mode de session</span>
+          <strong>Connexion courte</strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Coordonnées mémorisées</span>
+          <strong>{{ ip && user && password ? 'Oui' : 'Non' }}</strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Dernier test</span>
+          <strong>
+            {{ lastTestAt() ? (lastTestAt() | date:'dd/MM/yyyy HH:mm:ss') : 'Aucun test' }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="next-step" *ngIf="status() === 'ok'">
+        <p>Connexion SSH validée. Vous pouvez passer à la vérification de l’hôte.</p>
+        <a routerLink="/app/host-check" class="link-btn">Aller à la vérification hôte</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-card terminal-card">
+    <div class="terminal-head">
+      <div>
+        <h3>Terminal d’exécution</h3>
+        <p>Affichage des commandes, messages d’exécution et erreurs techniques.</p>
+      </div>
+
+      <button class="ghost-btn terminal-clear-btn" (click)="clearConsole()">
+        Vider la console
+      </button>
+    </div>
+
+    <pre class="terminal">{{ consoleOutput() }}</pre>
+  </section>
+
+  <section class="page-card solution-card" *ngIf="status() === 'error' || lastSuggestion().length">
+    <h3>Diagnostic & solutions proposées</h3>
+
+    <div class="error-box" *ngIf="lastError()">
+      <span class="error-label">Erreur détectée</span>
+      <p>{{ lastError() }}</p>
+    </div>
+
+    <ul class="solution-list" *ngIf="lastSuggestion().length">
+      <li *ngFor="let tip of lastSuggestion()">{{ tip }}</li>
+    </ul>
+  </section>
+  <section class="page-card help-card">
+  <div class="help-head">
+    <div>
+      <h3>Guide rapide de préparation SSH</h3>
+      <p>
+        Ces commandes peuvent aider l’utilisateur à préparer une machine Windows
+        avant le test de connexion SSH.
+      </p>
+    </div>
+  </div>
+
+  <div class="help-sections">
+    <div class="help-block">
+      <h4>1. OpenSSH Server + port 22</h4>
+      <p class="help-text">
+        Installez ou activez OpenSSH Server, démarrez le service <strong>sshd</strong>,
+        puis autorisez le port <strong>22/TCP</strong> dans le pare-feu Windows.
+      </p>
+
+      <pre class="command-box">#Installer OpenSSH Server
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+# Démarrer sshd et l’activer au boot
+Start-Service sshd
+Set-Service -Name sshd -StartupType Automatic
+
+# Ouvrir le port 22
+New-NetFirewallRule -Name "OpenSSH-Server" -DisplayName "OpenSSH Server (SSH)" `
+  -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22</pre>
+    </div>
+
+    <div class="help-block">
+      <h4>2. Compte temporaire de test</h4>
+      <p class="help-text">
+        Pour un environnement de test, l’utilisateur peut créer un compte temporaire
+        dédié au déploiement, puis le supprimer après usage.
+      </p>
+
+      <pre class="command-box"># Création du compte (exemple)
+net user clusteradmin TempPass123! /add
+
+# Rendre admin
+net localgroup Administrators clusteradmin /add
+
+# Suppression après usage
+net user clusteradmin /delete</pre>
+    </div>
+
+    <div class="help-block">
+  <h4>3. Arrêter SSH et fermer le port</h4>
+  <p class="help-text">
+    Si vous souhaitez désactiver l'accès SSH sur la machine cible,
+    vous pouvez arrêter le service <strong>sshd</strong> et fermer
+    le port <strong>22</strong> dans le pare-feu.
+  </p>
+
+  <pre class="command-box"># Arrêter le service SSH
+Stop-Service sshd
+
+# Désactiver le démarrage automatique
+Set-Service -Name sshd -StartupType Disabled
+
+# Fermer le port 22 dans le pare-feu
+Remove-NetFirewallRule -Name "OpenSSH-Server"
+
+# (Optionnel) Désinstaller OpenSSH Server
+Remove-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</pre>
+</div>
+
+    <div class="security-note">
+      <span class="security-badge">Sécurité</span>
+      <p>
+        Le compte temporaire administrateur est une solution de test uniquement.
+        En environnement réel, privilégiez un compte dédié avec les droits minimaux
+        nécessaires, et supprimez tout compte provisoire après utilisation.
+      </p>
+    </div>
+  </div>
+</section>
+</div>

@@ -1,0 +1,59 @@
+.topbar {
+
+  padding: 24px 30px;
+
+  background: rgba(255,255,255,0.75);
+
+  backdrop-filter: blur(10px);
+
+  border-bottom: 1px solid #e4edf7;
+
+}
+
+.topbar-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 28px 32px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(212, 225, 239, 0.95);
+  box-shadow: 0 16px 42px rgba(18, 62, 113, 0.08);
+  backdrop-filter: blur(14px);
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  color: #14385d;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+
+.topbar p {
+  margin: 10px 0 0;
+  font-size: 16px;
+  color: #7489a3;
+  line-height: 1.6;
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    padding: 18px 16px 6px;
+  }
+
+  .topbar-inner {
+    padding: 22px 18px;
+    border-radius: 20px;
+  }
+
+  .topbar h1 {
+    font-size: 22px;
+  }
+
+  .topbar p {
+    font-size: 14px;
+  }
+}

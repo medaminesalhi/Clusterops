@@ -1,0 +1,118 @@
+# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+
+# Compiled output
+/dist
+/tmp
+/out-tsc
+/bazel-out
+
+# Node
+/node_modules
+npm-debug.log
+yarn-error.log
+
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.history/*
+
+# Miscellaneous
+/.angular/cache
+.sass-cache/
+/connect.lock
+/coverage
+/libpeerconnection.log
+testem.log
+/typings
+
+# System files
+.DS_Store
+Thumbs.db
+# ===== OS =====
+.DS_Store
+Thumbs.db
+
+# ===== IDE =====
+.vscode/
+.idea/
+
+# ===== Python =====
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+*.sqlite3
+venv/
+.venv/
+env/
+
+# ===== Flask / backend =====
+instance/
+*.pid
+logs/
+backend/logs/
+*.tmp
+
+# ===== Angular / frontend =====
+node_modules/
+dist/
+.angular/
+coverage/
+
+# ===== Environment files =====
+.env
+.env.*
+!.env.example
+
+# ===== Archives / compressed big data packages =====
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.bz2
+*.7z
+*.rar
+
+# ===== Big Data compressed folders / packages =====
+hadoop/
+hadoop-*/
+spark/
+spark-*/
+kafka/
+kafka-*/
+
+# ===== If you keep archives in specific folders =====
+archives/
+downloads/
+packages/
+binaries/
+
+# ===== Ansible / generated / deployment artifacts =====
+*.retry
+inventory.generated
+Vagrantfile.generated
+generated/
+tmp/
+temp/
+
+# ===== Virtual machines / Vagrant =====
+.vagrant/
+
+# ===== Optional large binaries =====
+*.iso
+*.img
+*.box

@@ -1,0 +1,203 @@
+<div class="admin-layout">
+  <app-admin-sidebar></app-admin-sidebar>
+
+  <main class="admin-content">
+    <section class="hero-card">
+      <div>
+        <h1>Dashboard global de la plateforme</h1>
+        <p>Vue d’ensemble des utilisateurs, clusters, déploiements, support et activité récente</p>
+      </div>
+    </section>
+
+    <section *ngIf="errorMessage" class="alert alert-error">
+      {{ errorMessage }}
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card">
+        <span class="stat-label">Utilisateurs</span>
+        <strong class="stat-value">{{ totalUsers }}</strong>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">En attente</span>
+        <strong class="stat-value">{{ pendingUsers }}</strong>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Clusters</span>
+        <strong class="stat-value">{{ totalClusters }}</strong>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Monitoring activé</span>
+        <strong class="stat-value">{{ monitoringEnabled }}</strong>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Déploiements en cours</span>
+        <strong class="stat-value">{{ runningDeployments }}</strong>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Support ouvert</span>
+        <strong class="stat-value">{{ openSupport }}</strong>
+      </article>
+    </section>
+
+    <section *ngIf="isLoading" class="state-box">
+      Chargement du dashboard...
+    </section>
+
+    <section class="dashboard-grid" *ngIf="!isLoading && dashboard">
+      <article class="content-card">
+        <div class="section-header">
+          <div>
+            <h2>Activité récente</h2>
+            <p>Dernières actions sur la plateforme</p>
+          </div>
+          <button type="button" class="secondary-btn" (click)="loadDashboard()">Actualiser</button>
+        </div>
+
+        <div class="list-block" *ngIf="dashboard.recentActivity.length > 0; else noActivity">
+          <div class="list-item" *ngFor="let item of dashboard.recentActivity; trackBy: trackActivity">
+            <div class="item-main">
+              <div class="item-title">{{ item.title }}</div>
+              <div class="item-subtitle">{{ item.subtitle }}</div>
+            </div>
+
+            <div class="item-meta">
+              <span class="badge" [ngClass]="getStatusClass(item.status)">
+                {{ item.status }}
+              </span>
+              <span class="item-date">{{ formatDate(item.timestamp) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #noActivity>
+          <div class="empty-box">
+            Aucune activité récente.
+          </div>
+        </ng-template>
+      </article>
+
+      <article class="content-card">
+        <div class="section-header">
+          <div>
+            <h2>Support récent</h2>
+            <p>Dernières réclamations utilisateurs</p>
+          </div>
+        </div>
+
+        <div class="list-block" *ngIf="dashboard.recentTickets.length > 0; else noTickets">
+          <div class="list-item" *ngFor="let item of dashboard.recentTickets; trackBy: trackTicket">
+            <div class="item-main">
+              <div class="item-title">{{ item.subject }}</div>
+              <div class="item-subtitle">{{ item.userLabel }}</div>
+            </div>
+
+            <div class="item-meta">
+              <span class="badge" [ngClass]="getStatusClass(item.status)">
+                {{ item.status }}
+              </span>
+              <span class="item-date">{{ formatDate(item.createdAt) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #noTickets>
+          <div class="empty-box">
+            Aucun ticket récent.
+          </div>
+        </ng-template>
+      </article>
+    </section>
+
+    <section class="bottom-grid" *ngIf="!isLoading && dashboard">
+      <article class="content-card">
+        <div class="section-header">
+          <div>
+            <h2>Derniers clusters</h2>
+            <p>Clusters récemment créés</p>
+          </div>
+        </div>
+
+        <div class="table-wrapper" *ngIf="dashboard.recentClusters.length > 0; else noClusters">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Cluster</th>
+                <th>Utilisateur</th>
+                <th>VM</th>
+                <th>Monitoring</th>
+                <th>Statut</th>
+                <th>Créé le</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let cluster of dashboard.recentClusters; trackBy: trackCluster">
+                <td>{{ cluster.name }}</td>
+                <td>{{ cluster.ownerLabel }}</td>
+                <td>{{ cluster.vmCount }}</td>
+                <td>{{ cluster.monitoringEnabled ? 'Oui' : 'Non' }}</td>
+                <td>
+                  <span class="badge" [ngClass]="getStatusClass(cluster.status)">
+                    {{ cluster.status }}
+                  </span>
+                </td>
+                <td>{{ formatDate(cluster.createdAt) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ng-template #noClusters>
+          <div class="empty-box">
+            Aucun cluster récent.
+          </div>
+        </ng-template>
+      </article>
+
+      <article class="content-card">
+        <div class="section-header">
+          <div>
+            <h2>Derniers déploiements</h2>
+            <p>État récent des déploiements</p>
+          </div>
+        </div>
+
+        <div class="table-wrapper" *ngIf="dashboard.recentDeployments.length > 0; else noDeployments">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Cluster</th>
+                <th>Utilisateur</th>
+                <th>Statut</th>
+                <th>Mise à jour</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let deployment of dashboard.recentDeployments; trackBy: trackDeployment">
+                <td>{{ deployment.clusterName || '-' }}</td>
+                <td>{{ deployment.ownerLabel || '-' }}</td>
+                <td>
+                  <span class="badge" [ngClass]="getStatusClass(deployment.status)">
+                    {{ deployment.status }}
+                  </span>
+                </td>
+                <td>{{ formatDate(deployment.updatedAt) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ng-template #noDeployments>
+          <div class="empty-box">
+            Aucun déploiement récent.
+          </div>
+        </ng-template>
+      </article>
+    </section>
+  </main>
+</div>

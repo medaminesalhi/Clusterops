@@ -1,0 +1,190 @@
+<div class="auth-page">
+  <div class="bg-grid"></div>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="auth-shell">
+    <div class="auth-layout">
+      <section class="auth-aside">
+        <a [routerLink]="['/']" class="brand">
+          <div class="brand-mark">CO</div>
+          <div class="brand-info">
+            <span class="brand-name">ClusterOps Platform</span>
+            <span class="brand-sub">Big Data Automation Platform</span>
+          </div>
+        </a>
+
+        <div class="aside-badge">
+          Connexion à la plateforme
+        </div>
+
+        <h1>
+          Accédez à votre
+          <span>espace sécurisé</span>
+        </h1>
+
+        <p class="aside-text">
+          Connectez-vous pour accéder à votre espace utilisateur et piloter vos opérations Big Data depuis une interface centralisée.
+        </p>
+
+        <div class="aside-card">
+          <h3>Accès contrôlé</h3>
+          <p>
+            Les comptes utilisateurs sont activés après validation par
+            l’administrateur de la plateforme.
+          </p>
+        </div>
+      </section>
+
+      <section class="auth-card">
+        <div class="card-header">
+          <h2>Se connecter</h2>
+          <p>
+            Saisissez vos identifiants pour accéder à la plateforme.
+          </p>
+        </div>
+
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+          <div class="field">
+            <label for="emailOrUsername">Email ou nom d’utilisateur</label>
+            <input
+              id="emailOrUsername"
+              type="text"
+              formControlName="emailOrUsername"
+              placeholder="Entrez votre email ou username"
+            />
+            <small *ngIf="submitted && f['emailOrUsername'].invalid">
+              Ce champ est requis.
+            </small>
+          </div>
+
+          <div class="field">
+            <label for="password">Mot de passe</label>
+            <div class="input-wrap">
+              <input
+                id="password"
+                [type]="showPassword ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="Entrez votre mot de passe"
+              />
+              <button type="button" class="toggle-btn" (click)="showPassword = !showPassword">
+                {{ showPassword ? 'Masquer' : 'Afficher' }}
+              </button>
+            </div>
+            <small *ngIf="submitted && f['password'].invalid">
+              Le mot de passe est requis.
+            </small>
+          </div>
+
+          <div class="row-actions">
+            <label class="remember-me">
+              <input type="checkbox" />
+              <span>Se souvenir de moi</span>
+            </label>
+
+            <button type="button" class="link-btn" (click)="openForgotModal()">
+        Mot de passe oublié ?
+      </button>
+          </div>
+
+          <button type="submit" class="submit-btn">
+            Se connecter
+          </button>
+
+          <div class="form-error" *ngIf="serverError">
+            {{ serverError }}
+          </div>
+
+          <div class="helper-box">
+            <span>Problème d’accès ?</span>
+            <button type="button" class="link-btn" (click)="openContactModal()">
+        Contacter administrateur
+      </button>
+          </div>
+
+          <div class="card-footer">
+            <span>Vous n’avez pas encore de compte ?</span>
+            <a [routerLink]="['/register']">Créer un compte</a>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" *ngIf="isForgotModalOpen" (click)="closeForgotModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Demande de réinitialisation</h2>
+      <button type="button" class="close-btn" (click)="closeForgotModal()">×</button>
+    </div>
+
+    <form [formGroup]="forgotPasswordForm" class="modal-form">
+      <div class="form-group">
+        <label>Email ou nom d'utilisateur</label>
+        <input type="text" formControlName="identifier" />
+      </div>
+
+      <div class="form-group">
+        <label>Nouveau mot de passe souhaité</label>
+        <input type="password" formControlName="requestedPassword" />
+      </div>
+
+      <div class="form-group">
+        <label>Confirmer le mot de passe</label>
+        <input type="password" formControlName="confirmPassword" />
+      </div>
+
+      <div class="form-group">
+        <label>Message optionnel</label>
+        <textarea rows="4" formControlName="message"></textarea>
+      </div>
+
+      <div *ngIf="forgotSuccess" class="success-box">
+        {{ forgotSuccess }}
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" (click)="closeForgotModal()">Fermer</button>
+        <button type="button" class="primary-btn" (click)="sendForgotPasswordRequest()">
+          Envoyer la demande
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" *ngIf="isContactModalOpen" (click)="closeContactModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Contacter l’administrateur</h2>
+      <button type="button" class="close-btn" (click)="closeContactModal()">×</button>
+    </div>
+
+    <form [formGroup]="contactForm" class="modal-form">
+      <div class="form-group">
+        <label>Email ou nom d'utilisateur</label>
+        <input type="text" formControlName="identifier" />
+      </div>
+
+      <div class="form-group">
+        <label>Sujet</label>
+        <input type="text" formControlName="subject" />
+      </div>
+
+      <div class="form-group">
+        <label>Message</label>
+        <textarea rows="5" formControlName="message"></textarea>
+      </div>
+
+      <div *ngIf="contactSuccess" class="success-box">
+        {{ contactSuccess }}
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" (click)="closeContactModal()">Fermer</button>
+        <button type="button" class="primary-btn" (click)="sendContactRequest()">Envoyer</button>
+      </div>
+    </form>
+  </div>
+</div>

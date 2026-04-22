@@ -1,0 +1,281 @@
+<div class="admin-layout">
+  <app-admin-sidebar></app-admin-sidebar>
+
+  <main class="admin-content">
+    <section class="hero-card">
+      <div>
+        <h1>Support & alertes admin</h1>
+        <p>Gérer les réclamations utilisateurs et envoyer des messages ciblés</p>
+      </div>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card">
+        <span class="stat-label">Tickets</span>
+        <strong class="stat-value">{{ totalTickets }}</strong>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Ouverts</span>
+        <strong class="stat-value">{{ openTickets }}</strong>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">En cours</span>
+        <strong class="stat-value">{{ inProgressTickets }}</strong>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Résolus</span>
+        <strong class="stat-value">{{ resolvedTickets }}</strong>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Messages admin</span>
+        <strong class="stat-value">{{ totalNotifications }}</strong>
+      </article>
+    </section>
+
+    <section *ngIf="actionMessage" class="alert alert-success">
+      {{ actionMessage }}
+    </section>
+
+    <section *ngIf="errorMessage" class="alert alert-error">
+      {{ errorMessage }}
+    </section>
+
+    <section class="support-grid">
+      <article class="content-card">
+        <div class="section-header">
+          <div>
+            <h2>Réclamations utilisateurs</h2>
+            <p>Tickets déjà envoyés par les utilisateurs</p>
+          </div>
+
+          <button type="button" class="secondary-btn" (click)="loadSupportData()">
+            Actualiser
+          </button>
+        </div>
+
+        <div *ngIf="isLoading" class="state-box">
+          Chargement des tickets...
+        </div>
+
+        <div *ngIf="!isLoading && tickets.length === 0" class="state-box">
+          Aucun ticket trouvé.
+        </div>
+
+        <div *ngIf="!isLoading && tickets.length > 0" class="table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Utilisateur</th>
+                <th>Sujet</th>
+                <th>Statut</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let ticket of tickets">
+                <td>
+                  <div class="cell-title">{{ ticket.userLabel }}</div>
+                  <div class="cell-subtitle">{{ ticket.email }}</div>
+                </td>
+                <td>
+                  <div class="cell-title">{{ ticket.subject }}</div>
+                  <div class="cell-subtitle">{{ ticket.message }}</div>
+                </td>
+                <td>
+                  <span class="badge" [ngClass]="getStatusClass(ticket.status)">
+                    {{ ticket.status }}
+                  </span>
+                </td>
+                <td>{{ formatDate(ticket.createdAt) }}</td>
+                <td>
+                  <div class="actions-cell">
+                    <button type="button" class="action-btn blue" (click)="openTicket(ticket)">
+                      Voir
+                    </button>
+                    <button type="button" class="action-btn neutral" (click)="fillNotificationFromTicket(ticket)">
+                      Préparer message
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="content-card">
+        <div class="section-header">
+          <div>
+            <h2>Envoyer une alerte utilisateur</h2>
+            <p>Message admin direct vers un utilisateur</p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Utilisateur</label>
+            <select [(ngModel)]="notificationForm.userId">
+              <option value="">Sélectionner un utilisateur</option>
+              <option *ngFor="let user of usersSelect" [value]="user.id">
+                {{ user.label }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Type</label>
+            <select [(ngModel)]="notificationForm.type">
+              <option value="info">Info</option>
+              <option value="warning">Warning</option>
+              <option value="alert">Alert</option>
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label>Titre</label>
+            <input [(ngModel)]="notificationForm.title" type="text" placeholder="Titre du message">
+          </div>
+
+          <div class="form-group full-width">
+            <label>Message</label>
+            <textarea [(ngModel)]="notificationForm.message" rows="5" placeholder="Contenu du message"></textarea>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="primary-btn" (click)="sendNotification()">
+            Envoyer
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <section class="content-card">
+      <div class="section-header">
+        <div>
+          <h2>Messages admin envoyés</h2>
+          <p>Historique des notifications envoyées aux utilisateurs</p>
+        </div>
+      </div>
+
+      <div *ngIf="notifications.length === 0" class="state-box">
+        Aucun message admin envoyé pour le moment.
+      </div>
+
+      <div *ngIf="notifications.length > 0" class="table-wrapper">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Utilisateur</th>
+              <th>Titre</th>
+              <th>Type</th>
+              <th>Lecture</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let item of notifications">
+              <td>
+                <div class="cell-title">{{ item.userLabel }}</div>
+                <div class="cell-subtitle">{{ item.email }}</div>
+              </td>
+              <td>
+                <div class="cell-title">{{ item.title }}</div>
+                <div class="cell-subtitle">{{ item.message }}</div>
+              </td>
+              <td>
+                <span class="badge" [ngClass]="getNotificationTypeClass(item.type)">
+                  {{ item.type }}
+                </span>
+              </td>
+              <td>{{ item.isRead ? 'Lu' : 'Non lu' }}</td>
+              <td>{{ formatDate(item.createdAt) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" *ngIf="isTicketModalOpen" (click)="closeTicketModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <h2>Détail du ticket</h2>
+        <p *ngIf="selectedTicket">{{ selectedTicket.subject }}</p>
+      </div>
+      <button type="button" class="close-btn" (click)="closeTicketModal()">×</button>
+    </div>
+
+    <div *ngIf="isTicketLoading" class="state-box modal-state">
+      Chargement du ticket...
+    </div>
+
+    <div *ngIf="!isTicketLoading && ticketErrorMessage" class="alert alert-error modal-alert">
+      {{ ticketErrorMessage }}
+    </div>
+
+    <div *ngIf="!isTicketLoading && selectedTicket" class="modal-body">
+      <section class="detail-section">
+        <h3>Informations ticket</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span>Utilisateur</span>
+            <strong>{{ selectedTicket.userLabel }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Email</span>
+            <strong>{{ selectedTicket.email }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Statut</span>
+            <strong>{{ selectedTicket.status }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Sujet</span>
+            <strong>{{ selectedTicket.subject }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Créé le</span>
+            <strong>{{ formatDate(selectedTicket.createdAt) }}</strong>
+          </div>
+        </div>
+
+        <div class="message-box">
+          <h4>Message utilisateur</h4>
+          <p>{{ selectedTicket.message }}</p>
+        </div>
+      </section>
+
+      <section class="detail-section">
+        <h3>Réponse admin</h3>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Statut</label>
+            <select [(ngModel)]="replyForm.status">
+              <option value="open">open</option>
+              <option value="in_progress">in_progress</option>
+              <option value="resolved">resolved</option>
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label>Réponse admin</label>
+            <textarea [(ngModel)]="replyForm.adminReply" rows="6" placeholder="Réponse interne ou message de résolution"></textarea>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="primary-btn" (click)="saveTicket()">
+            Enregistrer
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

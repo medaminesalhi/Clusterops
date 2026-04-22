@@ -1,0 +1,142 @@
+<div class="auth-page">
+  <div class="bg-grid"></div>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="auth-shell">
+    <div class="auth-layout">
+      <section class="auth-aside">
+        <a [routerLink]="['/']" class="brand">
+          <div class="brand-mark">CO</div>
+          <div class="brand-info">
+            <span class="brand-name">ClusterOps Platform</span>
+            <span class="brand-sub">Big Data Automation Platform</span>
+          </div>
+        </a>
+
+        <div class="aside-badge">
+          Création de compte utilisateur
+        </div>
+
+        <h1>
+          Rejoignez la plateforme
+          <span>ClusterOps</span>
+        </h1>
+
+        <p class="aside-text">
+          Créez votre compte pour accéder à un espace professionnel de déploiement,
+          de validation et de supervision de clusters Big Data.
+        </p>
+
+        <div class="aside-card">
+          <h3>Validation administrateur</h3>
+          <p>
+            Après création du compte, votre accès restera en attente jusqu’à
+            l’approbation de l’administrateur. Vous recevrez une notification
+            dès validation.
+          </p>
+        </div>
+      </section>
+
+      <section class="auth-card">
+        <div class="card-header">
+          <h2>Créer un compte</h2>
+          <p>
+            Remplissez vos informations pour soumettre une demande d’accès.
+          </p>
+        </div>
+
+        <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="firstName">Prénom</label>
+              <input id="firstName" type="text" formControlName="firstName" placeholder="Votre prénom" />
+              <small *ngIf="submitted && f['firstName'].invalid">Le prénom est requis.</small>
+            </div>
+
+            <div class="field">
+              <label for="lastName">Nom</label>
+              <input id="lastName" type="text" formControlName="lastName" placeholder="Votre nom" />
+              <small *ngIf="submitted && f['lastName'].invalid">Le nom est requis.</small>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="username">Nom d’utilisateur</label>
+            <input id="username" type="text" formControlName="username" placeholder="Nom d’utilisateur" />
+            <small *ngIf="submitted && f['username'].invalid">Le nom d’utilisateur est requis.</small>
+          </div>
+
+          <div class="field">
+            <label for="email">Adresse email</label>
+            <input id="email" type="email" formControlName="email" placeholder="exemple@domaine.com" />
+            <small *ngIf="submitted && f['email'].invalid">Veuillez saisir une adresse email valide.</small>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="password">Mot de passe</label>
+              <div class="input-wrap">
+                <input
+                  id="password"
+                  [type]="showPassword ? 'text' : 'password'"
+                  formControlName="password"
+                  placeholder="Minimum 8 caractères"
+                />
+                <button type="button" class="toggle-btn" (click)="showPassword = !showPassword">
+                  {{ showPassword ? 'Masquer' : 'Afficher' }}
+                </button>
+              </div>
+              <small *ngIf="submitted && f['password'].invalid">
+                Le mot de passe doit contenir au moins 8 caractères.
+              </small>
+            </div>
+
+            <div class="field">
+              <label for="confirmPassword">Confirmer le mot de passe</label>
+              <div class="input-wrap">
+                <input
+                  id="confirmPassword"
+                  [type]="showConfirmPassword ? 'text' : 'password'"
+                  formControlName="confirmPassword"
+                  placeholder="Répéter le mot de passe"
+                />
+                <button type="button" class="toggle-btn" (click)="showConfirmPassword = !showConfirmPassword">
+                  {{ showConfirmPassword ? 'Masquer' : 'Afficher' }}
+                </button>
+              </div>
+              <small *ngIf="submitted && f['confirmPassword'].errors?.['required']">
+                La confirmation est requise.
+              </small>
+              <small *ngIf="submitted && f['confirmPassword'].errors?.['mismatch']">
+                Les mots de passe ne correspondent pas.
+              </small>
+            </div>
+          </div>
+
+          <button type="submit" class="submit-btn">
+            Créer mon compte
+          </button>
+
+          <div class="form-success" *ngIf="serverMessage">
+            {{ serverMessage }}
+          </div>
+
+          <div class="form-error" *ngIf="serverError">
+            {{ serverError }}
+          </div>
+
+          <p class="form-note">
+            En créant un compte, votre demande sera transmise à l’administrateur
+            pour validation.
+          </p>
+
+          <div class="card-footer">
+            <span>Vous avez déjà un compte ?</span>
+            <a [routerLink]="['/login']">Se connecter</a>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,24 @@
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-badge">CO</div>
+    <h2>ClusterOps <span>Platform</span></h2>
+    <p>Big Data Automation Platform</p>
+  </div>
+
+  <nav class="menu">
+    <a
+      *ngFor="let item of menuItems"
+      [routerLink]="item.route"
+      routerLinkActive="active"
+      class="menu-item"
+    >
+      <span class="menu-label">{{ item.label }}</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button type="button" class="logout-btn" (click)="logout()">
+      Déconnexion
+    </button>
+  </div>
+</aside>

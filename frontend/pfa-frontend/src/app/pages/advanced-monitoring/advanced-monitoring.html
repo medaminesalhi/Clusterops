@@ -1,0 +1,611 @@
+<div class="advanced-monitoring-page">
+  <div *ngIf="actionMessage" class="feedback-box success">
+    {{ actionMessage }}
+  </div>
+
+  <div *ngIf="actionError" class="feedback-box error">
+    {{ actionError }}
+  </div>
+
+  <div *ngIf="isLoading" class="feedback-box info">
+    Chargement des données du monitoring avancé...
+  </div>
+
+  <ng-container *ngIf="clusterInfo() as clusterInfo">
+    <section class="hero-shell">
+      <div class="hero-main">
+        <div class="hero-badge">Advanced Monitoring</div>
+
+        <h1>Supervision dédiée, propre et exploitable pour chaque cluster</h1>
+
+        <p class="hero-text">
+          Déployez une VM monitoring dédiée pour héberger Prometheus, Grafana et Alertmanager,
+          activez Node Exporter sur les nœuds du cluster, puis ajoutez JMX Exporter sur les services Java
+          pour obtenir une observabilité robuste sans mélanger la VM monitoring avec les nœuds métier.
+        </p>
+
+        <div class="hero-highlights">
+          <div class="highlight-pill mandatory">Prometheus obligatoire</div>
+          <div class="highlight-pill mandatory">Grafana obligatoire</div>
+          <div class="highlight-pill mandatory">Node Exporter obligatoire</div>
+          <div class="highlight-pill optional">JMX Exporter optionnel</div>
+          <div class="highlight-pill optional">Alertmanager optionnel</div>
+        </div>
+      </div>
+
+      <div class="hero-side">
+        <div class="hero-status-card">
+          <div class="hero-status-top">
+            <div>
+              <span class="small-label">Cluster ciblé</span>
+              <h3>{{ clusterInfo.clusterName }}</h3>
+            </div>
+            <span class="context-badge ok">
+              Cluster sélectionné
+            </span>
+          </div>
+
+          <div class="hero-status-grid">
+            <div class="metric-mini-card">
+              <span>Cluster ID</span>
+              <strong>{{ clusterId() || 'Non fourni' }}</strong>
+            </div>
+
+            <div class="metric-mini-card">
+              <span>Master IP</span>
+              <strong>{{ clusterInfo.masterIp }}</strong>
+            </div>
+
+            <div class="metric-mini-card">
+              <span>Nœuds cluster</span>
+              <strong>{{ clusterInfo.detectedNodes }}</strong>
+            </div>
+
+            <div class="metric-mini-card">
+              <span>Plateformes</span>
+              <strong>{{ clusterInfo.detectedPlatforms.join(' / ') || '-' }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="status-strip">
+      <div class="status-tile">
+        <span class="tile-label">Statut déploiement</span>
+        <div class="tile-value-row">
+          <strong>{{ deployStatusLabel() }}</strong>
+          <span class="status-pill" [ngClass]="deployStatusClass()">{{ deployStatusLabel() }}</span>
+        </div>
+      </div>
+
+      <div class="status-tile">
+        <span class="tile-label">Statut VM monitoring</span>
+        <div class="tile-value-row">
+          <strong>{{ vmStatusLabel() }}</strong>
+          <span class="status-pill" [ngClass]="vmStatusClass()">{{ vmStatusLabel() }}</span>
+        </div>
+      </div>
+
+      <div class="status-tile">
+        <span class="tile-label">Réseau cluster</span>
+        <div class="tile-value-row">
+          <strong>{{ clusterInfo.networkMode }}</strong>
+          <span class="soft-pill">{{ clusterInfo.networkPrefix }}.x</span>
+        </div>
+      </div>
+
+      <div class="status-tile">
+        <span class="tile-label">Targets</span>
+        <div class="tile-value-row">
+          <strong>{{ getTotalTargets() }}</strong>
+          <span class="soft-pill">Node + JMX</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-layout">
+      <div class="left-zone">
+        <section class="panel premium-panel" *ngIf="shouldShowMonitoringDetails() && monitoring() as monitoring">
+          <div class="section-head">
+            <div>
+              <h2>VM monitoring détectée</h2>
+              <p>
+                Une VM monitoring existe déjà pour ce cluster. La page affiche son état, ses accès,
+                ses cibles et ses traces de déploiement au lieu de proposer une nouvelle création.
+              </p>
+            </div>
+            <div class="resource-chip">
+              {{ monitoring.monitoringVm?.name || 'monitoring' }}
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Nom VM</label>
+              <input type="text" [value]="monitoring.monitoringVm?.name || '-'" readonly />
+            </div>
+
+            <div class="field">
+              <label>Hostname</label>
+              <input type="text" [value]="monitoring.monitoringVm?.hostname || '-'" readonly />
+            </div>
+
+            <div class="field">
+              <label>Adresse IP</label>
+              <input type="text" [value]="monitoring.monitoringVm?.ip || monitoring.monitoringVm?.privateIp || '-'" readonly />
+            </div>
+
+            <div class="field">
+              <label>Réseau</label>
+              <input type="text" [value]="monitoring.monitoringVm?.networkMode || clusterInfo.networkMode || '-'" readonly />
+            </div>
+
+            <div class="field">
+              <label>CPU</label>
+              <input type="text" [value]="monitoring.monitoringVm?.cpu || '-'" readonly />
+            </div>
+
+            <div class="field">
+              <label>RAM (Go)</label>
+              <input type="text" [value]="monitoring.monitoringVm?.ramGb || '-'" readonly />
+            </div>
+
+            <div class="field">
+              <label>Disque (Go)</label>
+              <input type="text" [value]="monitoring.monitoringVm?.diskGb || '-'" readonly />
+            </div>
+
+            <div class="field">
+              <label>OS / Box</label>
+              <input type="text" [value]="(monitoring.monitoringVm?.osProfile || '-') + ' • ' + (monitoring.monitoringVm?.box || '-')" readonly />
+            </div>
+          </div>
+
+          <div class="summary-list">
+            <div class="summary-line">
+              Prometheus URL :: {{ monitoring.urls?.prometheus || 'non disponible' }}
+            </div>
+            <div class="summary-line">
+              Grafana URL :: {{ monitoring.urls?.grafana || 'non disponible' }}
+            </div>
+            <div class="summary-line" *ngIf="monitoring.urls?.alertmanager">
+              Alertmanager URL :: {{ monitoring.urls?.alertmanager }}
+            </div>
+            <div class="summary-line">
+              Node Exporter targets :: {{ monitoring.targets?.nodeExporter?.length || 0 }}
+            </div>
+            <div class="summary-line">
+              JMX targets :: {{ monitoring.targets?.jmx?.length || 0 }}
+            </div>
+          </div>
+        </section>
+
+        <ng-container *ngIf="shouldShowDeployForm()">
+          <section class="panel premium-panel">
+            <div class="section-head">
+              <div>
+                <h2>Architecture monitoring</h2>
+                <p>La stack minimale est imposée pour garantir une supervision utile et cohérente.</p>
+              </div>
+            </div>
+
+            <div class="stack-layout">
+              <div class="mandatory-stack">
+                <h3>Composants obligatoires</h3>
+
+                <div class="stack-card locked">
+                  <div class="stack-card-check checked"></div>
+                  <div>
+                    <strong>Prometheus</strong>
+                    <p>Collecte et stockage des métriques du cluster.</p>
+                  </div>
+                </div>
+
+                <div class="stack-card locked">
+                  <div class="stack-card-check checked"></div>
+                  <div>
+                    <strong>Grafana</strong>
+                    <p>Visualisation des dashboards et graphes temps réel.</p>
+                  </div>
+                </div>
+
+                <div class="stack-card locked">
+                  <div class="stack-card-check checked"></div>
+                  <div>
+                    <strong>Node Exporter</strong>
+                    <p>Métriques système Linux sur tous les nœuds du cluster.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="optional-stack">
+                <h3>Composants optionnels</h3>
+
+                <label class="stack-card selectable">
+                  <input type="checkbox" [(ngModel)]="optionalStack.jmxExporter" />
+                  <div>
+                    <strong>JMX Exporter</strong>
+                    <p>Métriques Java pour Hadoop, Spark et Kafka.</p>
+                  </div>
+                </label>
+
+                <label class="stack-card selectable">
+                  <input type="checkbox" [(ngModel)]="optionalStack.alertmanager" />
+                  <div>
+                    <strong>Alertmanager</strong>
+                    <p>Gestion centralisée des alertes Slack et Email.</p>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel premium-panel">
+            <div class="section-head">
+              <div>
+                <h2>Configuration de la VM monitoring</h2>
+                <p>La VM monitoring est isolée du cluster métier. Elle héberge la stack et pilote Ansible.</p>
+              </div>
+              <div class="resource-chip">
+                {{ monitoringVm.cpu }} vCPU • {{ monitoringVm.ramGb }} Go RAM • {{ monitoringVm.diskGb }} Go disque
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label>Nom VM</label>
+                <input type="text" [(ngModel)]="monitoringVm.name" />
+              </div>
+
+              <div class="field">
+                <label>Hostname</label>
+                <input type="text" [(ngModel)]="monitoringVm.hostname" />
+              </div>
+
+              <div class="field">
+                <label>Adresse IP</label>
+                <input type="text" [(ngModel)]="monitoringVm.ip" />
+              </div>
+
+              <div class="field">
+                <label>Réseau</label>
+                <input type="text" [value]="clusterInfo.networkMode" readonly />
+              </div>
+
+              <div class="field">
+                <label>CPU</label>
+                <input type="number" min="1" [(ngModel)]="monitoringVm.cpu" />
+              </div>
+
+              <div class="field">
+                <label>RAM (Go)</label>
+                <input type="number" min="1" [(ngModel)]="monitoringVm.ramGb" />
+              </div>
+
+              <div class="field">
+                <label>Disque (Go)</label>
+                <input type="number" min="10" [(ngModel)]="monitoringVm.diskGb" />
+              </div>
+
+              <div class="field">
+                <label>OS Profile</label>
+                <input type="text" [(ngModel)]="monitoringVm.osProfile" />
+              </div>
+
+              <div class="field full">
+                <label>Box</label>
+                <input type="text" [(ngModel)]="monitoringVm.box" />
+              </div>
+            </div>
+          </section>
+
+          <section class="panel premium-panel">
+            <div class="section-head">
+              <div>
+                <h2>Configuration Prometheus</h2>
+                <p>Réglez la fréquence de scrape, l’évaluation des règles et la rétention.</p>
+              </div>
+            </div>
+
+            <div class="form-grid three">
+              <div class="field">
+                <label>Scrape interval</label>
+                <select [(ngModel)]="prometheusConfig.scrapeInterval">
+                  <option value="1s">1s</option>
+                  <option value="3s">3s</option>
+                  <option value="15s">15s</option>
+                  <option value="30s">30s</option>
+                  <option value="1m">1m</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label>Evaluation interval</label>
+                <select [(ngModel)]="prometheusConfig.evaluationInterval">
+                  <option value="1s">1s</option>
+                  <option value="3s">3s</option>
+                  <option value="15s">15s</option>
+                  <option value="30s">30s</option>
+                  <option value="1m">1m</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label>Retention</label>
+                <select [(ngModel)]="prometheusConfig.retentionTime">
+                  <option value="3d">3 jours</option>
+                  <option value="5d">5 jours</option>
+                  <option value="7d">7 jours</option>
+                  <option value="15d">15 jours</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel premium-panel">
+            <div class="section-head">
+              <div>
+                <h2>Alertes & notifications</h2>
+                <p>Activez Alertmanager et configurez les canaux Slack et Email.</p>
+              </div>
+            </div>
+
+            <div class="toggle-grid">
+              <label class="toggle-card">
+                <input type="checkbox" [(ngModel)]="alerting.enabled" />
+                <span>Activer les alertes</span>
+              </label>
+
+              <label class="toggle-card">
+                <input type="checkbox" [(ngModel)]="alerting.slackEnabled" />
+                <span>Notifications Slack</span>
+              </label>
+
+              <label class="toggle-card">
+                <input type="checkbox" [(ngModel)]="alerting.emailEnabled" />
+                <span>Notifications Email</span>
+              </label>
+            </div>
+
+            <div class="form-grid" *ngIf="alerting.enabled && alerting.slackEnabled">
+              <div class="field full">
+                <label>Slack Webhook</label>
+                <input
+                  type="text"
+                  [(ngModel)]="alerting.slackWebhook"
+                  placeholder="https://hooks.slack.com/services/..."
+                />
+              </div>
+
+              <div class="field">
+                <label>Slack Channel</label>
+                <input type="text" [(ngModel)]="alerting.slackChannel" />
+              </div>
+            </div>
+
+            <div class="form-grid three" *ngIf="alerting.enabled && alerting.emailEnabled">
+              <div class="field">
+                <label>SMTP Host</label>
+                <input type="text" [(ngModel)]="alerting.smtpHost" />
+              </div>
+
+              <div class="field">
+                <label>SMTP Port</label>
+                <input type="number" [(ngModel)]="alerting.smtpPort" />
+              </div>
+
+              <div class="field">
+                <label>Email From</label>
+                <input type="text" [(ngModel)]="alerting.emailFrom" />
+              </div>
+
+              <div class="field full">
+                <label>Email To</label>
+                <input type="text" [(ngModel)]="alerting.emailTo" />
+              </div>
+            </div>
+          </section>
+        </ng-container>
+
+        <section class="panel premium-panel live-panel" *ngIf="liveMetrics() as liveMetrics">
+          <div class="section-head">
+            <div>
+              <h2>Observabilité monitoring</h2>
+              <p>
+                Vue synthétique disponible dès que la stack est montée et que les exporters répondent.
+              </p>
+            </div>
+          </div>
+
+          <div class="live-kpi-grid">
+            <div class="live-kpi-card">
+              <span>Targets Prometheus</span>
+              <strong>{{ liveMetrics.prometheusTargetsUp ?? 0 }}</strong>
+              <small>Targets déclarées comme UP</small>
+            </div>
+
+            <div class="live-kpi-card">
+              <span>Node Exporter</span>
+              <strong>{{ liveMetrics.nodeExporterTargets ?? 0 }}</strong>
+              <small>Targets système Linux</small>
+            </div>
+
+            <div class="live-kpi-card">
+              <span>JMX Exporter</span>
+              <strong>{{ liveMetrics.jmxTargets ?? 0 }}</strong>
+              <small>Targets Java / JVM</small>
+            </div>
+
+            <div class="live-kpi-card">
+              <span>Stack status</span>
+              <strong>{{ deployStatusLabel() }}</strong>
+              <small>État global du monitoring</small>
+            </div>
+
+            <div class="live-kpi-card">
+              <span>VM status</span>
+              <strong>{{ vmStatusLabel() }}</strong>
+              <small>État de la VM monitoring</small>
+            </div>
+
+            <div class="live-kpi-card alert">
+              <span>Dernière mise à jour</span>
+              <strong>{{ liveMetrics.lastRefreshAt || '-' }}</strong>
+              <small>Horodatage backend</small>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel premium-panel" *ngIf="deploySteps().length > 0">
+          <div class="section-head">
+            <div>
+              <h2>Étapes de déploiement</h2>
+              <p>Vision structurée des étapes backend avec leur code retour et leurs sorties.</p>
+            </div>
+            <div class="resource-chip">
+              {{ currentStepLabel() }}
+            </div>
+          </div>
+
+          <div class="steps-list">
+            <div class="step-card" *ngFor="let step of deploySteps()">
+              <div class="step-head">
+                <div>
+                  <strong>{{ step.label || step.key }}</strong>
+                  <span class="small-label">Code : {{ step.code ?? '-' }}</span>
+                </div>
+                <span class="status-pill" [ngClass]="getStepClass(step.status)">
+                  {{ step.status || 'unknown' }}
+                </span>
+              </div>
+
+              <details *ngIf="step.stdout" class="terminal-details">
+                <summary>stdout</summary>
+                <pre>{{ step.stdout }}</pre>
+              </details>
+
+              <details *ngIf="step.stderr" class="terminal-details">
+                <summary>stderr</summary>
+                <pre>{{ step.stderr }}</pre>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel premium-panel" *ngIf="deployLogs().length > 0">
+          <div class="section-head">
+            <div>
+              <h2>Terminal de déploiement</h2>
+              <p>Historique des commandes, messages backend et erreurs remontées pendant le déploiement.</p>
+            </div>
+          </div>
+
+          <div class="terminal-box">
+            <div
+              class="terminal-line"
+              *ngFor="let log of deployLogs()"
+              [ngClass]="getLogClass(log.level)"
+            >
+              <span class="terminal-meta">[{{ log.timestamp || '-' }}] [{{ log.step || 'step' }}]</span>
+              <span class="terminal-message">{{ log.message }}</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="right-zone">
+        <section class="panel premium-panel sticky-panel">
+          <div class="section-head">
+            <div>
+              <h2>Contrôle du monitoring</h2>
+              <p>Actions principales sur la stack et la VM monitoring.</p>
+            </div>
+          </div>
+
+          <div class="summary-list">
+            <div class="summary-line" *ngFor="let line of summaryLines()">
+              {{ line }}
+            </div>
+          </div>
+
+          <div class="primary-actions" *ngIf="shouldShowDeployForm()">
+            <button
+              class="action-btn primary"
+              (click)="deployMonitoring()"
+              [disabled]="actionLoading !== '' || !canDeploy()"
+            >
+              {{ actionLoading === 'deploy' ? 'Déploiement...' : 'Déployer la stack' }}
+            </button>
+          </div>
+
+          <div class="primary-actions" *ngIf="shouldShowMonitoringDetails()">
+            <button
+              class="action-btn dark"
+              (click)="redeployMonitoring()"
+              [disabled]="actionLoading !== ''"
+            >
+              {{ actionLoading === 'redeploy' ? 'Redéploiement...' : 'Redéployer' }}
+            </button>
+          </div>
+
+          <div class="vm-control-row" *ngIf="shouldShowMonitoringDetails()">
+            <button
+              class="vm-btn start-btn"
+              (click)="startMonitoringVm()"
+              [disabled]="!canStart() || actionLoading !== ''"
+            >
+              {{ actionLoading === 'start' ? 'Démarrage...' : 'Démarrer la VM' }}
+            </button>
+
+            <button
+              class="vm-btn stop-btn"
+              (click)="stopMonitoringVm()"
+              [disabled]="!canStop() || actionLoading !== ''"
+            >
+              {{ actionLoading === 'stop' ? 'Arrêt...' : 'Arrêter la VM' }}
+            </button>
+          </div>
+        </section>
+
+        <section class="panel premium-panel" *ngIf="urls() as urls">
+          <div class="section-head">
+            <div>
+              <h2>Accès stack monitoring</h2>
+              <p>Liens rapides vers les services disponibles sur la VM monitoring.</p>
+            </div>
+          </div>
+
+          <div class="access-cards">
+            <div class="access-card" *ngIf="urls.prometheus">
+              <span>Prometheus</span>
+              <strong>{{ urls.prometheus }}</strong>
+              <div class="access-actions">
+                <button class="open-btn" (click)="openUrl(urls.prometheus)">Ouvrir</button>
+                <button class="open-btn secondary" (click)="copyText(urls.prometheus)">Copier</button>
+              </div>
+            </div>
+
+            <div class="access-card" *ngIf="urls.grafana">
+              <span>Grafana</span>
+              <strong>{{ urls.grafana }}</strong>
+              <div class="access-actions">
+                <button class="open-btn" (click)="openUrl(urls.grafana)">Ouvrir</button>
+                <button class="open-btn secondary" (click)="copyText(urls.grafana)">Copier</button>
+              </div>
+            </div>
+
+            <div class="access-card" *ngIf="urls.alertmanager">
+              <span>Alertmanager</span>
+              <strong>{{ urls.alertmanager }}</strong>
+              <div class="access-actions">
+                <button class="open-btn" (click)="openUrl(urls.alertmanager)">Ouvrir</button>
+                <button class="open-btn secondary" (click)="copyText(urls.alertmanager)">Copier</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </ng-container>
+</div>

@@ -1,0 +1,268 @@
+<div class="admin-layout">
+  <app-admin-sidebar></app-admin-sidebar>
+
+  <main class="admin-content">
+    <section class="hero-card">
+      <div>
+        <h1>Gestion des clusters</h1>
+        <p>Consulter, inspecter et supprimer les clusters de tous les utilisateurs</p>
+      </div>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card">
+        <span class="stat-label">Clusters</span>
+        <strong class="stat-value">{{ total }}</strong>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Running</span>
+        <strong class="stat-value">{{ running }}</strong>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Stopped</span>
+        <strong class="stat-value">{{ stopped }}</strong>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Erreur</span>
+        <strong class="stat-value">{{ error }}</strong>
+      </article>
+    </section>
+
+    <section *ngIf="actionMessage" class="alert alert-success">
+      {{ actionMessage }}
+    </section>
+
+    <section *ngIf="errorMessage" class="alert alert-error">
+      {{ errorMessage }}
+    </section>
+
+    <section class="content-card">
+      <div class="section-header">
+        <div>
+          <h2>Clusters de la plateforme</h2>
+          <p>Tous les clusters créés par les utilisateurs</p>
+        </div>
+
+        <button type="button" class="secondary-btn" (click)="loadClusters()">
+          Actualiser
+        </button>
+      </div>
+
+      <div *ngIf="isLoading" class="state-box">
+        Chargement des clusters...
+      </div>
+
+      <div *ngIf="!isLoading && clusters.length === 0" class="state-box">
+        Aucun cluster trouvé.
+      </div>
+
+      <div *ngIf="!isLoading && clusters.length > 0" class="table-wrapper">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Cluster</th>
+              <th>Utilisateur</th>
+              <th>VM</th>
+              <th>Services</th>
+              <th>Réseau</th>
+              <th>Monitoring</th>
+              <th>Statut</th>
+              <th>Créé le</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let cluster of clusters">
+              <td>{{ cluster.name }}</td>
+              <td>{{ cluster.ownerLabel }}</td>
+              <td>{{ cluster.vmCount }}</td>
+              <td>{{ cluster.serviceAssignmentsCount }}</td>
+              <td>{{ cluster.networkMode }}</td>
+              <td>{{ cluster.monitoringEnabled ? 'Oui' : 'Non' }}</td>
+              <td>
+                <span class="badge" [ngClass]="getStatusClass(cluster.status)">
+                  {{ cluster.status }}
+                </span>
+              </td>
+              <td>{{ formatDate(cluster.createdAt) }}</td>
+              <td>
+                <div class="actions-cell">
+                  <button type="button" class="action-btn blue" (click)="openClusterDetails(cluster)">
+                    Voir
+                  </button>
+                  <button type="button" class="action-btn red" (click)="deleteCluster(cluster)">
+                    Supprimer
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" *ngIf="isModalOpen" (click)="closeModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <h2>Détails du cluster</h2>
+        <p *ngIf="selectedCluster">{{ selectedCluster.name }}</p>
+      </div>
+      <button type="button" class="close-btn" (click)="closeModal()">×</button>
+    </div>
+
+    <div *ngIf="isDetailLoading" class="state-box modal-state">
+      Chargement des détails...
+    </div>
+
+    <div *ngIf="!isDetailLoading && detailErrorMessage" class="alert alert-error">
+      {{ detailErrorMessage }}
+    </div>
+
+    <div *ngIf="!isDetailLoading && selectedCluster" class="modal-body">
+      <section class="detail-section">
+        <h3>Informations générales</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span>Nom</span>
+            <strong>{{ selectedCluster.name }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Utilisateur</span>
+            <strong>{{ selectedCluster.ownerLabel }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Statut</span>
+            <strong>
+              <span class="badge" [ngClass]="getStatusClass(selectedCluster.status)">
+                {{ selectedCluster.status }}
+              </span>
+            </strong>
+          </div>
+          <div class="detail-item">
+            <span>Créé le</span>
+            <strong>{{ formatDate(selectedCluster.createdAt) }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Mis à jour</span>
+            <strong>{{ formatDate(selectedCluster.updatedAt) }}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="detail-section">
+        <h3>Connexion SSH</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span>IP</span>
+            <strong>{{ selectedCluster.ssh.ip || '-' }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Utilisateur</span>
+            <strong>{{ selectedCluster.ssh.user || '-' }}</strong>
+          </div>
+          <div class="detail-item ssh-password">
+            <span>Mot de passe</span>
+            <strong>{{ selectedCluster.ssh.password || '-' }}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="detail-section">
+        <h3>Infrastructure</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span>Cluster name</span>
+            <strong>{{ selectedCluster.infrastructure.clusterName || '-' }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Mode réseau</span>
+            <strong>{{ selectedCluster.infrastructure.networkMode || '-' }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Préfixe réseau privé</span>
+            <strong>{{ selectedCluster.infrastructure.privateNetworkPrefix || '-' }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>OS profile</span>
+            <strong>{{ selectedCluster.infrastructure.osProfile || '-' }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Box</span>
+            <strong>{{ selectedCluster.infrastructure.box || '-' }}</strong>
+          </div>
+        </div>
+
+        <div class="sub-table-wrapper" *ngIf="selectedCluster.infrastructure.vms.length > 0">
+          <table class="sub-table">
+            <thead>
+              <tr>
+                <th>VM</th>
+                <th>Hostname</th>
+                <th>IP</th>
+                <th>CPU</th>
+                <th>RAM</th>
+                <th>Disk</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let vm of selectedCluster.infrastructure.vms">
+                <td>{{ vm.name }}</td>
+                <td>{{ vm.hostname || '-' }}</td>
+                <td>{{ getVmIp(vm) }}</td>
+                <td>{{ vm.cpu ?? '-' }}</td>
+                <td>{{ vm.ram ?? '-' }}</td>
+                <td>{{ vm.disk ?? '-' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="detail-section">
+        <h3>Services</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span>Platforms</span>
+            <strong>{{ getPlatformsLabel(selectedCluster.services.platforms) }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Hadoop mode</span>
+            <strong>{{ selectedCluster.services.hadoopMode || '-' }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Spark mode</span>
+            <strong>{{ selectedCluster.services.sparkMode || '-' }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Kafka mode</span>
+            <strong>{{ selectedCluster.services.kafkaMode || '-' }}</strong>
+          </div>
+        </div>
+
+        <div class="sub-table-wrapper" *ngIf="selectedCluster.services.assignments.length > 0">
+          <table class="sub-table">
+            <thead>
+              <tr>
+                <th>VM</th>
+                <th>Rôles</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let assignment of selectedCluster.services.assignments">
+                <td>{{ assignment.vmName }}</td>
+                <td>{{ assignment.roles.join(', ') }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

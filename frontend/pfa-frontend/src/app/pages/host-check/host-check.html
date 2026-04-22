@@ -1,0 +1,181 @@
+<div class="host-page">
+  <section class="info-banner page-card">
+    <div class="info-left">
+      <span class="section-tag">Analyse de l’hôte</span>
+      <h2 class="page-title">Vérification de la machine hôte</h2>
+      <p class="page-subtitle">
+        Cette étape analyse la machine distante afin de vérifier qu’elle dispose
+        des outils et ressources nécessaires au déploiement du cluster.
+      </p>
+    </div>
+
+    <div class="info-right">
+      <h3>Éléments vérifiés</h3>
+      <ul>
+        <li>Présence de Vagrant</li>
+        <li>Présence de VirtualBox</li>
+        <li>Mémoire RAM disponible</li>
+        <li>Nombre de cœurs CPU</li>
+        <li>Espace disque libre</li>
+        <li>État global de préparation</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="top-grid">
+    <div class="page-card action-card">
+      <div class="card-head">
+        <div>
+          <h3>Lancer la vérification</h3>
+          <p>Analyse de l’hôte distant à partir de la session SSH active.</p>
+        </div>
+
+        <div
+          class="status-badge"
+          [class.idle]="status() === 'idle'"
+          [class.running]="status() === 'running'"
+          [class.ok]="status() === 'ok'"
+          [class.warning]="status() === 'warning'"
+          [class.error]="status() === 'error'"
+        >
+          <span>{{ globalStatusLabel() }}</span>
+        </div>
+      </div>
+
+      <div class="session-preview">
+        <div class="preview-item">
+          <span>Hôte cible</span>
+          <strong>{{ ip || 'Non défini' }}</strong>
+        </div>
+
+        <div class="preview-item">
+          <span>Utilisateur</span>
+          <strong>{{ user || 'Non défini' }}</strong>
+        </div>
+
+        <div class="preview-item">
+          <span>Port SSH</span>
+          <strong>22</strong>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="primary-btn"
+          (click)="runHostCheck()"
+        >
+          {{ loading() ? 'Analyse…' : 'Lancer la vérification de l’hôte' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="page-card summary-card">
+      <h3>Résumé hôte</h3>
+
+      <div class="summary-list">
+        <div class="summary-item">
+          <span>Dernière vérification</span>
+          <strong>
+            {{ lastCheckAt() ? (lastCheckAt() | date:'dd/MM/yyyy HH:mm:ss') : 'Aucune' }}
+          </strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Outils détectés</span>
+          <strong>{{ detectedToolsCount() }}/2</strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Ressources suffisantes</span>
+          <strong>{{ globalResourcesOk() ? 'Oui' : 'À confirmer' }}</strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Statut global</span>
+          <strong>{{ globalStatusLabel() }}</strong>
+        </div>
+      </div>
+
+      <div class="next-step" *ngIf="status() === 'ok'">
+        <p>Machine hôte validée. Vous pouvez passer à la définition de l’infrastructure.</p>
+        <a routerLink="/app/infrastructure" class="link-btn">Aller à l’infrastructure</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="results-grid">
+    <div class="page-card result-card">
+      <div class="result-head">
+        <h3>Vagrant</h3>
+        <span class="mini-badge" [ngClass]="badgeClass(vagrantOk())">{{ badgeLabel(vagrantOk()) }}</span>
+      </div>
+      <p class="result-value">{{ vagrantVersion() }}</p>
+    </div>
+
+    <div class="page-card result-card">
+      <div class="result-head">
+        <h3>VirtualBox</h3>
+        <span class="mini-badge" [ngClass]="badgeClass(virtualBoxOk())">{{ badgeLabel(virtualBoxOk()) }}</span>
+      </div>
+      <p class="result-value">{{ virtualBoxVersion() }}</p>
+    </div>
+
+    <div class="page-card result-card">
+      <div class="result-head">
+        <h3>RAM</h3>
+        <span class="mini-badge" [ngClass]="badgeClass(ramOk())">{{ badgeLabel(ramOk()) }}</span>
+      </div>
+      <p class="result-value">Totale : {{ ramTotal() }}</p>
+      <p class="result-subvalue">Libre : {{ ramFree() }}</p>
+    </div>
+
+    <div class="page-card result-card">
+      <div class="result-head">
+        <h3>CPU</h3>
+        <span class="mini-badge" [ngClass]="badgeClass(cpuOk())">{{ badgeLabel(cpuOk()) }}</span>
+      </div>
+      <p class="result-value">{{ cpuCores() }}</p>
+    </div>
+
+    <div class="page-card result-card disk-card">
+      <div class="result-head">
+        <h3>Disque</h3>
+        <span class="mini-badge" [ngClass]="badgeClass(diskOk())">{{ badgeLabel(diskOk()) }}</span>
+      </div>
+      <p class="result-value">Libre : {{ diskFree() }}</p>
+    </div>
+  </section>
+
+  <section class="page-card terminal-card">
+    <div class="terminal-head">
+      <div>
+        <h3>Terminal d’exécution</h3>
+        <p>Affichage des vérifications techniques, détections et erreurs éventuelles.</p>
+      </div>
+
+      <button
+        type="button"
+        class="ghost-btn terminal-clear-btn"
+        (click)="clearConsole()"
+      >
+        Vider la console
+      </button>
+    </div>
+
+    <pre class="terminal">{{ consoleOutput() }}</pre>
+  </section>
+
+  <section class="page-card solution-card" *ngIf="status() === 'warning' || status() === 'error' || lastSuggestion().length">
+    <h3>Diagnostic & recommandations</h3>
+
+    <div class="error-box" *ngIf="lastError()">
+      <span class="error-label">Problème détecté</span>
+      <p>{{ lastError() }}</p>
+    </div>
+
+    <ul class="solution-list" *ngIf="lastSuggestion().length">
+      <li *ngFor="let tip of lastSuggestion()">{{ tip }}</li>
+    </ul>
+  </section>
+</div>

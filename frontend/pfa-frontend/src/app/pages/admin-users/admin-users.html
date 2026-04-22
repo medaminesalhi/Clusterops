@@ -1,0 +1,101 @@
+<div class="admin-layout">
+  <app-admin-sidebar></app-admin-sidebar>
+
+  <main class="admin-content">
+    <section class="hero-card">
+      <div>
+        <h1>Gestion des utilisateurs</h1>
+        <p>Approuver, refuser, suspendre et administrer les comptes utilisateurs</p>
+      </div>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card">
+        <span class="stat-label">Utilisateurs</span>
+        <strong class="stat-value">{{ totalUsers }}</strong>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">En attente</span>
+        <strong class="stat-value">{{ pendingUsers }}</strong>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Approuvés</span>
+        <strong class="stat-value">{{ approvedUsers }}</strong>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Suspendus</span>
+        <strong class="stat-value">{{ suspendedUsers }}</strong>
+      </article>
+    </section>
+
+    <section *ngIf="actionMessage" class="alert alert-success">
+      {{ actionMessage }}
+    </section>
+
+    <section *ngIf="errorMessage" class="alert alert-error">
+      {{ errorMessage }}
+    </section>
+
+    <section class="content-card">
+      <div class="section-header">
+        <div>
+          <h2>Comptes utilisateurs</h2>
+          <p>Approuver, refuser, suspendre ou modifier les accès</p>
+        </div>
+
+        <button type="button" class="secondary-btn" (click)="loadUsers()">
+          Actualiser
+        </button>
+      </div>
+
+      <div *ngIf="isLoading" class="state-box">
+        Chargement des utilisateurs...
+      </div>
+
+      <div *ngIf="!isLoading && users.length > 0" class="table-wrapper">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Rôle</th>
+              <th>Statut</th>
+              <th>Créé le</th>
+              <th>Dernière connexion</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let user of users">
+              <td>{{ user.firstName }} {{ user.lastName }}</td>
+              <td>{{ user.username }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.role }}</td>
+              <td>
+                <span class="badge" [ngClass]="getStatusClass(user.status)">
+                  {{ user.status }}
+                </span>
+              </td>
+              <td>{{ formatDate(user.createdAt) }}</td>
+              <td>{{ formatDate(user.lastLogin) }}</td>
+              <td>
+                <div class="actions-cell">
+                  <button type="button" class="action-btn green" (click)="approveUser(user)">Approuver</button>
+                  <button type="button" class="action-btn red" (click)="rejectUser(user)">Refuser</button>
+                  <button type="button" class="action-btn orange" (click)="suspendUser(user)">Suspendre</button>
+                  <button type="button" class="action-btn blue" (click)="editUser(user)">Modifier</button>
+                  <button type="button" class="action-btn purple" (click)="resetPassword(user)">Reset MDP</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>

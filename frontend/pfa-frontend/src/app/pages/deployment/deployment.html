@@ -1,0 +1,238 @@
+<div class="deployment-page">
+  <section class="info-banner page-card">
+    <div class="info-left">
+      <span class="section-tag">Déploiement automatisé</span>
+      <h2 class="page-title">Déploiement du cluster</h2>
+      <p class="page-subtitle">
+        Lancez la génération et l’exécution du déploiement automatisé du cluster Big Data.
+      </p>
+    </div>
+
+    <div class="info-right">
+      <h3>Phases du déploiement</h3>
+      <ul>
+        <li>Génération des fichiers</li>
+        <li>Création des machines virtuelles</li>
+        <li>Provisionnement système</li>
+        <li>Installation des services</li>
+        <li>Finalisation et vérifications</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="page-card control-card">
+    <div class="control-grid">
+      <div class="control-main">
+        <div class="status-line">
+          <span class="status-badge" [class]="statusClass()">{{ statusLabel() }}</span>
+        </div>
+
+        <div class="cluster-meta">
+          <div class="meta-item">
+            <span>Cluster</span>
+            <strong>{{ clusterName || 'Non défini' }}</strong>
+          </div>
+
+          <div class="meta-item">
+            <span>Services</span>
+            <strong>{{ servicesLabel() }}</strong>
+          </div>
+
+          <div class="meta-item" *ngIf="hadoopEnabled">
+            <span>Mode Hadoop</span>
+            <strong>{{ hadoopMode === 'ha' ? 'HA' : 'Standard' }}</strong>
+          </div>
+
+          <div class="meta-item" *ngIf="sparkEnabled">
+            <span>Mode Spark</span>
+            <strong>{{ sparkModeLabel() }}</strong>
+          </div>
+
+          <div class="meta-item" *ngIf="kafkaEnabled">
+            <span>Mode Kafka</span>
+            <strong>{{ kafkaModeLabel() }}</strong>
+          </div>
+
+          <div class="meta-item">
+            <span>VM ciblées</span>
+            <strong>{{ vmCount }}</strong>
+          </div>
+
+          <div class="meta-item">
+            <span>Début</span>
+            <strong>{{ startedAt() ? (startedAt() | date:'dd/MM/yyyy HH:mm:ss') : 'Non lancé' }}</strong>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button
+            type="button"
+            class="primary-btn"
+            (click)="startDeployment()"
+            [class.btn-disabled]="deploymentStatus() === 'running'"
+          >
+            {{ deploymentStatus() === 'running' ? 'Déploiement en cours…' : 'Lancer le déploiement' }}
+          </button>
+
+          <button
+            type="button"
+            class="ghost-btn"
+            (click)="resetDeploymentState()"
+          >
+            Réinitialiser
+          </button>
+        </div>
+      </div>
+
+      <div class="progress-card">
+        <div class="progress-head">
+          <h3>Progression globale</h3>
+          <strong>{{ progressPercent() }}%</strong>
+        </div>
+
+        <div class="progress-bar">
+          <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+        </div>
+
+        <div class="progress-stats">
+          <div class="progress-stat">
+            <span>Étapes réussies</span>
+            <strong>{{ successCount() }}</strong>
+          </div>
+
+          <div class="progress-stat">
+            <span>Erreurs</span>
+            <strong>{{ errorCount() }}</strong>
+          </div>
+
+          <div class="progress-stat">
+            <span>Étape active</span>
+            <strong>{{ currentStep()?.title || 'Aucune' }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="main-grid">
+    <div class="page-card timeline-card">
+      <div class="section-head">
+        <div>
+          <h3>Étapes du déploiement</h3>
+          <p>Suivi détaillé du workflow d’installation et de configuration.</p>
+        </div>
+      </div>
+
+      <div class="timeline-list">
+        <div
+          class="timeline-item"
+          *ngFor="let step of steps()"
+          [class.pending]="step.status === 'pending'"
+          [class.running]="step.status === 'running'"
+          [class.success]="step.status === 'success'"
+          [class.error]="step.status === 'error'"
+        >
+          <div class="timeline-marker" [class]="stepBadgeClass(step.status)"></div>
+
+          <div class="timeline-content">
+            <div class="timeline-top">
+              <h4>{{ step.title }}</h4>
+              <span class="timeline-status" [class]="stepBadgeClass(step.status)">
+                {{
+                  step.status === 'pending'
+                    ? 'En attente'
+                    : step.status === 'running'
+                    ? 'En cours'
+                    : step.status === 'success'
+                    ? 'Terminé'
+                    : 'Erreur'
+                }}
+              </span>
+            </div>
+
+            <p>{{ step.description }}</p>
+            <small>{{ step.details }}</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-column">
+      <section class="page-card dashboard-card">
+        <div class="section-head">
+          <div>
+            <h3>Dashboard composants</h3>
+            <p>Vue synthétique de ce qui est généré, installé ou démarré.</p>
+          </div>
+        </div>
+
+        <div class="component-list">
+          <div class="component-item" *ngFor="let item of components()">
+            <div class="component-left">
+              <span class="component-dot" [class]="componentBadgeClass(item.status)"></span>
+              <div>
+                <h4>{{ item.label }}</h4>
+                <p>{{ item.value }}</p>
+              </div>
+            </div>
+
+            <span class="component-badge" [class]="componentBadgeClass(item.status)">
+              {{
+                item.status === 'pending'
+                  ? 'Attente'
+                  : item.status === 'running'
+                  ? 'En cours'
+                  : item.status === 'success'
+                  ? 'OK'
+                  : 'Erreur'
+              }}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="page-card terminal-card">
+        <div class="section-head terminal-head">
+          <div>
+            <h3>Terminal d’exécution</h3>
+            <p>Affichage des actions, téléchargements, installations et erreurs.</p>
+          </div>
+
+          <div class="terminal-actions">
+            <button type="button" class="ghost-btn small-btn" (click)="clearTerminal()">
+              Vider
+            </button>
+            <button type="button" class="ghost-btn small-btn" (click)="copyLogs()">
+              Copier
+            </button>
+          </div>
+        </div>
+
+        <pre class="terminal">{{ terminalOutput() }}</pre>
+      </section>
+    </div>
+  </section>
+
+  <section class="page-card result-card" *ngIf="deploymentStatus() === 'success' || deploymentStatus() === 'error'">
+    <div class="result-head">
+      <h3>Résultat final</h3>
+      <span class="result-badge" [class]="statusClass()">
+        {{ deploymentStatus() === 'success' ? 'Succès' : 'Erreur' }}
+      </span>
+    </div>
+
+    <p class="result-message" *ngIf="finalMessage()">{{ finalMessage() }}</p>
+    <p class="result-message error-text" *ngIf="finalError()">{{ finalError() }}</p>
+
+    <div class="result-actions">
+      <a
+    [routerLink]="['/app/monitoring', currentClusterId]"class="primary-link"*ngIf="deploymentStatus() === 'success' && currentClusterId">
+        Aller au monitoring
+      </a>
+
+      <a routerLink="/app/validation" class="ghost-link">
+        Retour à la validation
+      </a>
+    </div>
+  </section>
+</div>

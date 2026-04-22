@@ -1,0 +1,258 @@
+<div class="dashboard-page">
+  <section class="hero-panel">
+    <div class="hero-overlay"></div>
+
+    <div class="hero-main">
+      <div class="hero-badge">ClusterOps Workspace</div>
+
+      <h1>Bienvenue, {{ user.firstName || 'Utilisateur' }}</h1>
+
+      <p class="hero-text">
+        Retrouvez vos clusters, poursuivez votre configuration et pilotez votre
+        environnement Big Data depuis une interface claire, moderne et centralisée.
+      </p>
+
+      <div class="hero-actions">
+        <a routerLink="/app/ssh" class="btn-primary hero-btn">Commencer</a>
+        <a routerLink="/app/deployment" class="btn-secondary hero-btn">Accéder au déploiement</a>
+      </div>
+
+      <div class="hero-meta">
+        <div class="hero-meta-item clickable-card" (click)="openAdminMessageModal()">
+          <span class="hero-meta-label">Messages admin</span>
+          <strong>
+            {{ hasAdminMessage() ? '1 message disponible' : 'Aucun message' }}
+          </strong>
+        </div>
+
+        <div class="hero-meta-item">
+          <span class="hero-meta-label">Dernière connexion</span>
+          <strong>{{ user.lastLogin || '-' }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-side">
+      <div class="hero-card user-card">
+        <div class="hero-card-top">
+          <div class="avatar">{{ getInitials() }}</div>
+          <div>
+            <h3>{{ user.firstName }} {{ user.lastName }}</h3>
+            <p>{{ user.email }}</p>
+          </div>
+        </div>
+
+        <div class="hero-card-tags">
+          <span class="profile-tag">{{ getRoleLabel() }}</span>
+          <span [class]="getAccountStatusClass()">{{ getAccountStatusLabel() }}</span>
+        </div>
+      </div>
+
+      <div class="hero-side-grid">
+        <div class="hero-mini-card">
+          <span>Clusters créés</span>
+          <strong>{{ user.clustersCount }}</strong>
+          <small>Espaces enregistrés</small>
+        </div>
+
+        <div class="hero-mini-card clickable-card" (click)="openAdminMessageModal()">
+          <span>Notification admin</span>
+          <strong>{{ hasAdminMessage() ? 'Nouveau message' : 'Aucune alerte' }}</strong>
+          <small>Cliquez pour afficher</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats-grid">
+    <article
+      class="stat-card"
+      *ngFor="let stat of stats"
+      [ngClass]="stat.tone"
+    >
+      <div class="stat-top">
+        <span class="stat-label">{{ stat.label }}</span>
+        <span class="stat-dot"></span>
+      </div>
+      <h3>{{ stat.value }}</h3>
+      <p>{{ stat.detail }}</p>
+    </article>
+  </section>
+
+  <section class="main-grid">
+    <div class="main-column">
+      <section class="panel workflow-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Workflow de la plateforme</h2>
+            <p>Suivez simplement les grandes étapes de création et de déploiement du cluster.</p>
+          </div>
+        </div>
+
+        <div class="workflow-list">
+          <div class="workflow-item" *ngFor="let item of workflow">
+            <div class="workflow-step">{{ item.step }}</div>
+
+            <div class="workflow-content">
+              <h4>{{ item.title }}</h4>
+              <p>{{ item.description }}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Clusters récents</h2>
+            <p>Retrouvez vos derniers clusters ainsi que leur configuration principale.</p>
+          </div>
+        </div>
+
+        <div class="clusters-grid">
+          <div class="cluster-card" *ngFor="let cluster of clusters">
+            <div class="cluster-head">
+              <div>
+                <h4>{{ cluster.name }}</h4>
+                <p class="cluster-date">Créé le {{ cluster.createdAt }}</p>
+              </div>
+
+              <span
+                class="cluster-status"
+                [ngClass]="{
+                  success: cluster.status === 'Succès' || cluster.status === 'Déployé',
+                  warning: cluster.status === 'Brouillon' || cluster.status === 'En cours' || cluster.status === 'Arrêté',
+                  error: cluster.status === 'Erreur'
+                }"
+              >
+                {{ cluster.status }}
+              </span>
+            </div>
+
+            <div class="cluster-summary">
+              <div class="summary-item">
+                <span>Nœuds</span>
+                <strong>{{ cluster.nodes }}</strong>
+              </div>
+              <div class="summary-item">
+                <span>Mode</span>
+                <strong>{{ cluster.config.mode }}</strong>
+              </div>
+              <div class="summary-item">
+                <span>Réseau</span>
+                <strong>{{ cluster.config.network }}</strong>
+              </div>
+              <div class="summary-item">
+                <span>OS</span>
+                <strong>{{ cluster.config.os }}</strong>
+              </div>
+              <div class="summary-item">
+                <span>Masters</span>
+                <strong>{{ cluster.config.master }}</strong>
+              </div>
+              <div class="summary-item">
+                <span>Workers</span>
+                <strong>{{ cluster.config.workers }}</strong>
+              </div>
+            </div>
+              <div class="cluster-actions">
+              <button
+                type="button"
+                class="cluster-btn light-btn-action"
+                (click)="downloadDeploymentLog(cluster.deploymentId)"
+                *ngIf="cluster.deploymentId"
+              >
+                Télécharger le log
+              </button>
+
+              <a
+                [routerLink]="['/app/monitoring', cluster.id]"
+                class="cluster-btn primary-btn-action center-action"
+              >
+                Gérer le cluster
+              </a>
+
+              <button
+                type="button"
+                class="cluster-btn light-btn-action"
+                (click)="downloadTraceLog(cluster.deploymentId)"
+                *ngIf="cluster.deploymentId"
+              >
+                Télécharger la trace
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side-column">
+      <section class="panel support-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Support administrateur</h2>
+            <p>Envoyez une réclamation, une remarque ou un problème technique.</p>
+          </div>
+        </div>
+
+        <div *ngIf="errorMessage" class="error-box">{{ errorMessage }}</div>
+        <div *ngIf="successMessage" class="success-box">{{ successMessage }}</div>
+        <div *ngIf="sendingSupport" class="info-box">Envoi du message en cours...</div>
+
+        <div class="form-group">
+          <label for="subject">Sujet</label>
+          <input
+            id="subject"
+            type="text"
+            [(ngModel)]="supportForm.subject"
+            placeholder="Ex: Problème d’accès au cluster"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="message">Message</label>
+          <textarea
+            id="message"
+            rows="6"
+            [(ngModel)]="supportForm.message"
+            placeholder="Décrivez ici votre problème ou votre demande..."
+          ></textarea>
+        </div>
+
+        <button
+          type="button"
+          class="btn-dark full-width support-btn"
+          (click)="sendSupportMessage()"
+          [disabled]="sendingSupport"
+        >
+          {{ sendingSupport ? 'Envoi en cours...' : 'Envoyer le message' }}
+        </button>
+      </section>
+    </aside>
+  </section>
+
+  <div class="admin-message-modal" *ngIf="showAdminMessageModal">
+    <div class="admin-message-backdrop" (click)="closeAdminMessageModal()"></div>
+
+    <div class="admin-message-dialog">
+      <div class="admin-message-header">
+        <h3>{{ adminMessage.title }}</h3>
+        <button type="button" class="close-modal-btn" (click)="closeAdminMessageModal()">×</button>
+      </div>
+
+      <p class="admin-message-date" *ngIf="adminMessage.sentAt && adminMessage.sentAt !== '-'">
+        Envoyé le : {{ adminMessage.sentAt }}
+      </p>
+
+      <div class="admin-message-content">
+        {{ adminMessage.content }}
+      </div>
+
+      <div class="admin-message-footer">
+        <button type="button" class="btn-dark" (click)="closeAdminMessageModal()">
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

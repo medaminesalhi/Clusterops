@@ -1,0 +1,379 @@
+<div class="validation-page">
+  <section class="info-banner page-card">
+    <div class="info-left">
+      <span class="section-tag">Validation finale</span>
+      <h2 class="page-title">Validation finale du cluster</h2>
+      <p class="page-subtitle">
+        Vérifiez la cohérence globale de la configuration avant de lancer le déploiement.
+      </p>
+    </div>
+
+    <div class="info-right">
+      <h3>Éléments analysés</h3>
+      <ul>
+        <li>Connexion SSH</li>
+        <li>Machine hôte</li>
+        <li>Infrastructure virtuelle</li>
+        <li>Services Hadoop</li>
+        <li>Services Spark</li>
+        <li>Services Kafka</li>
+        <li>Cohérence globale</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="status-grid">
+    <div class="status-card page-card">
+      <span>Connexion SSH</span>
+      <strong>{{ sshData()?.lastStatus === 'ok' ? 'OK' : 'À corriger' }}</strong>
+    </div>
+
+    <div class="status-card page-card">
+      <span>Hôte cible</span>
+      <strong>
+        {{
+          hostData()?.status === 'ok'
+            ? 'Validé'
+            : hostData()?.status === 'warning'
+            ? 'Partiel'
+            : 'À corriger'
+        }}
+      </strong>
+    </div>
+
+    <div class="status-card page-card">
+      <span>Infrastructure</span>
+      <strong>{{ infrastructureTotals().vmCount }} VM</strong>
+    </div>
+
+    <div class="status-card page-card">
+      <span>Services</span>
+      <strong>{{ servicesLabel() }}</strong>
+    </div>
+
+    <div class="status-card page-card final-status-card" [class]="statusClass()">
+      <span>Statut global</span>
+      <strong>{{ statusLabel() }}</strong>
+    </div>
+  </section>
+
+  <section class="details-grid">
+    <div class="page-card detail-card">
+      <h3>Résumé SSH</h3>
+      <div class="detail-list">
+        <div class="detail-item">
+          <span>Hôte cible</span>
+          <strong>{{ sshData()?.ip || 'Non défini' }}</strong>
+        </div>
+        <div class="detail-item">
+          <span>Utilisateur</span>
+          <strong>{{ sshData()?.user || 'Non défini' }}</strong>
+        </div>
+        <div class="detail-item">
+          <span>Dernier test</span>
+          <strong>
+            {{
+              sshData()?.lastTestAt
+                ? (sshData()?.lastTestAt | date:'dd/MM/yyyy HH:mm:ss')
+                : 'Aucun'
+            }}
+          </strong>
+        </div>
+        <div class="detail-item">
+          <span>Statut</span>
+          <strong>{{ sshData()?.lastStatus || 'Non défini' }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-card detail-card">
+      <h3>Résumé hôte</h3>
+      <div class="detail-list">
+        <div class="detail-item">
+          <span>Vagrant</span>
+          <strong>{{ hostData()?.vagrantOk === true ? 'OK' : hostData()?.vagrantOk === false ? 'Erreur' : 'N/A' }}</strong>
+        </div>
+        <div class="detail-item">
+          <span>VirtualBox</span>
+          <strong>{{ hostData()?.virtualBoxOk === true ? 'OK' : hostData()?.virtualBoxOk === false ? 'Erreur' : 'N/A' }}</strong>
+        </div>
+        <div class="detail-item">
+          <span>RAM libre</span>
+          <strong>{{ hostData()?.ramFreeGb ?? 'N/A' }} GB</strong>
+        </div>
+        <div class="detail-item">
+          <span>CPU</span>
+          <strong>{{ hostData()?.cpuCores ?? 'N/A' }}</strong>
+        </div>
+        <div class="detail-item">
+          <span>Disque libre</span>
+          <strong>{{ hostData()?.diskFreeGb ?? 'N/A' }} GB</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-card detail-card">
+      <h3>Résumé infrastructure</h3>
+      <div class="detail-list">
+        <div class="detail-item">
+          <span>Cluster</span>
+          <strong>{{ infraData()?.clusterName || 'Non défini' }}</strong>
+        </div>
+        <div class="detail-item">
+          <span>Mode réseau</span>
+          <strong>{{ infraData()?.networkMode === 'nat-private' ? 'NAT + Private' : infraData()?.networkMode || 'N/A' }}</strong>
+        </div>
+        <div class="detail-item">
+          <span>Box</span>
+          <strong>{{ infraData()?.box || 'N/A' }}</strong>
+        </div>
+        <div class="detail-item">
+          <span>VM</span>
+          <strong>{{ infrastructureTotals().vmCount }}</strong>
+        </div>
+        <div class="detail-item">
+          <span>CPU total</span>
+          <strong>{{ infrastructureTotals().totalCpu }}</strong>
+        </div>
+        <div class="detail-item">
+          <span>RAM totale</span>
+          <strong>{{ infrastructureTotals().totalRamGb }} GB</strong>
+        </div>
+        <div class="detail-item">
+          <span>Disque total</span>
+          <strong>{{ infrastructureTotals().totalDiskGb }} GB</strong>
+        </div>
+      </div>
+
+      <div class="vm-tags" *ngIf="infraData()?.vms?.length">
+        <span class="vm-tag" *ngFor="let vm of infraData()?.vms">
+          {{ vm.name }} · {{ vm.privateIp }}
+        </span>
+      </div>
+    </div>
+
+    <div class="page-card detail-card hadoop-topology-card" *ngIf="platformsSummary().hadoopEnabled">
+      <h3>Résumé services Hadoop</h3>
+
+      <div class="hadoop-mode-chip">
+        {{ hadoopSummary().mode === 'ha' ? 'Hadoop HA' : 'Hadoop Standard' }}
+      </div>
+
+      <div class="topology-section" *ngIf="hadoopVmCards().masters.length">
+        <h4>Masters</h4>
+        <div class="topology-grid masters-grid">
+          <div class="vm-topology-card master-card" *ngFor="let vm of hadoopVmCards().masters">
+            <div class="vm-topology-head">
+              <h5>{{ vm.name }}</h5>
+              <span>{{ vm.privateIp }}</span>
+            </div>
+
+            <div class="role-tags">
+              <span class="role-tag master-role" *ngFor="let role of vm.roles">
+                {{ role }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topology-section" *ngIf="hadoopVmCards().workers.length">
+        <h4>Workers</h4>
+        <div class="topology-grid workers-grid">
+          <div class="vm-topology-card worker-card" *ngFor="let vm of hadoopVmCards().workers">
+            <div class="vm-topology-head">
+              <h5>{{ vm.name }}</h5>
+              <span>{{ vm.privateIp }}</span>
+            </div>
+
+            <div class="role-tags">
+              <span class="role-tag worker-role" *ngFor="let role of vm.roles">
+                {{ role }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topology-empty" *ngIf="!hadoopVmCards().masters.length && !hadoopVmCards().workers.length">
+        Aucun rôle Hadoop n’a été résumé.
+      </div>
+    </div>
+
+    <div class="page-card detail-card hadoop-topology-card" *ngIf="platformsSummary().sparkEnabled">
+      <h3>Résumé services Spark</h3>
+
+      <div class="hadoop-mode-chip">
+        {{
+          sparkSummary().mode === 'standalone'
+            ? 'Spark Standalone'
+            : sparkSummary().mode === 'yarn'
+              ? 'Spark on YARN'
+              : 'Spark on Hadoop HA'
+        }}
+      </div>
+
+      <ng-container *ngIf="sparkSummary().mode === 'standalone'; else sparkAttachedMode">
+        <div class="topology-section" *ngIf="sparkVmCards().length">
+          <h4>Topologie Spark</h4>
+          <div class="topology-grid workers-grid">
+            <div
+              class="vm-topology-card"
+              [class.master-card]="vm.isMaster"
+              [class.worker-card]="!vm.isMaster"
+              *ngFor="let vm of sparkVmCards()"
+            >
+              <div class="vm-topology-head">
+                <h5>{{ vm.name }}</h5>
+                <span>{{ vm.privateIp }}</span>
+              </div>
+
+              <div class="role-tags">
+                <span
+                  class="role-tag"
+                  [class.master-role]="vm.isMaster"
+                  [class.worker-role]="!vm.isMaster"
+                  *ngFor="let role of vm.roles"
+                >
+                  {{ role }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <ng-template #sparkAttachedMode>
+        <div class="topology-section">
+          <h4>VM du cluster</h4>
+          <div class="topology-grid workers-grid">
+            <div class="vm-topology-card worker-card" *ngFor="let vm of sparkVmCards()">
+              <div class="vm-topology-head">
+                <h5>{{ vm.name }}</h5>
+                <span>{{ vm.privateIp }}</span>
+              </div>
+
+              <div class="role-tags">
+                <span class="role-tag worker-role" *ngFor="let role of vm.roles">
+                  {{ role }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+
+    <div class="page-card detail-card hadoop-topology-card" *ngIf="platformsSummary().kafkaEnabled">
+      <h3>Résumé services Kafka</h3>
+
+      <div class="hadoop-mode-chip">
+        {{ kafkaSummary().mode === 'combined' ? 'Kafka combiné' : 'Kafka séparé' }}
+      </div>
+
+      <div class="topology-section" *ngIf="kafkaVmCards().length">
+        <h4>Topologie Kafka</h4>
+        <div class="topology-grid workers-grid">
+          <div
+            class="vm-topology-card"
+            [class.master-card]="vm.isMaster"
+            [class.worker-card]="!vm.isMaster"
+            *ngFor="let vm of kafkaVmCards()"
+          >
+            <div class="vm-topology-head">
+              <h5>{{ vm.name }}</h5>
+              <span>{{ vm.privateIp }}</span>
+            </div>
+
+            <div class="role-tags">
+              <span
+                class="role-tag"
+                [class.master-role]="vm.isMaster"
+                [class.worker-role]="!vm.isMaster"
+                *ngFor="let role of vm.roles"
+              >
+                {{ role }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topology-empty" *ngIf="!kafkaVmCards().length">
+        Aucun rôle Kafka n’a été résumé.
+      </div>
+    </div>
+  </section>
+
+  <section class="page-card final-validation-card">
+    <div class="validation-head">
+      <h3>Validation consolidée</h3>
+      <div class="validation-counters">
+        <span class="counter error">{{ errorCount() }} erreur(s)</span>
+        <span class="counter warning">{{ warningCount() }} avertissement(s)</span>
+      </div>
+    </div>
+
+    <div class="backend-feedback" *ngIf="backendErrors().length || backendWarnings().length">
+      <div class="feedback-block" *ngIf="backendErrors().length">
+        <h4>Erreurs backend</h4>
+        <ul>
+          <li *ngFor="let error of backendErrors()">{{ error }}</li>
+        </ul>
+      </div>
+
+      <div class="feedback-block" *ngIf="backendWarnings().length">
+        <h4>Avertissements backend</h4>
+        <ul>
+          <li *ngFor="let warning of backendWarnings()">{{ warning }}</li>
+        </ul>
+      </div>
+
+      <button type="button" class="ghost-link" (click)="retryValidation()">
+        Relancer la validation finale
+      </button>
+    </div>
+
+    <div class="validation-list">
+      <div
+        class="validation-item"
+        *ngFor="let item of validationItems()"
+        [class.ok]="item.level === 'ok'"
+        [class.warning]="item.level === 'warning'"
+        [class.error]="item.level === 'error'"
+      >
+        <div class="validation-badge" [class]="validationBadgeClass(item.level)">
+          {{ item.level === 'ok' ? 'OK' : item.level === 'warning' ? 'WARN' : 'ERR' }}
+        </div>
+
+        <div class="validation-content">
+          <h4>{{ item.label }}</h4>
+          <p>{{ item.message }}</p>
+
+          <a *ngIf="item.route" [routerLink]="item.route" class="fix-link">
+            Corriger dans cette section
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="deployment-note">
+      <p>
+        Le déploiement générera les fichiers nécessaires puis exécutera le provisionnement du cluster.
+      </p>
+    </div>
+
+    <div class="navigation-actions">
+      <a routerLink="/app/services" class="ghost-link">Retour aux services</a>
+
+      <button
+        type="button"
+        class="primary-btn"
+        [class.btn-disabled]="!isReadyToDeploy() || loading()"
+        (click)="goToDeployment()"
+      >
+        {{ loading() ? 'Validation backend...' : 'Lancer le déploiement' }}
+      </button>
+    </div>
+  </section>
+</div>

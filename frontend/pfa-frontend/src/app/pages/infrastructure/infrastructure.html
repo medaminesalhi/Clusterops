@@ -1,0 +1,300 @@
+<div class="infra-page">
+  <section class="info-banner page-card">
+    <div class="info-left">
+      <span class="section-tag">Infrastructure virtuelle</span>
+      <h2 class="page-title">Définition de l’infrastructure du cluster</h2>
+      <p class="page-subtitle">
+        Configurez le cluster au niveau infrastructurel : réseau, système,
+        machines virtuelles et ressources allouées.
+      </p>
+    </div>
+
+    <div class="info-right">
+      <h3>Éléments configurés</h3>
+      <ul>
+        <li>Nom du cluster</li>
+        <li>Mode réseau par défaut</li>
+        <li>Profil Linux / box Vagrant</li>
+        <li>Préfixe d’adressage privé</li>
+        <li>Ressources de chaque VM</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="top-grid">
+    <div class="left-column">
+      <section class="page-card cluster-config-card">
+        <div class="card-head">
+          <div>
+            <h3>Configuration générale du cluster</h3>
+            <p>Choix communs appliqués à l’ensemble de l’infrastructure.</p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field full-width">
+            <label>Nom du cluster</label>
+            <input
+              type="text"
+              [(ngModel)]="clusterName"
+              (ngModelChange)="saveDraft()"
+              placeholder="bigdata-cluster"
+            />
+          </div>
+
+          <div class="field">
+            <label>Mode réseau</label>
+            <select [(ngModel)]="networkMode" (ngModelChange)="saveDraft()">
+              <option *ngFor="let option of networkOptions" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Préfixe IP privée</label>
+            <div class="inline-field">
+              <input
+                type="text"
+                [(ngModel)]="privateNetworkPrefix"
+                placeholder="192.168.56"
+              />
+              <button type="button" class="ghost-btn small-btn" (click)="applyPrefixToIps()">
+                Appliquer
+              </button>
+            </div>
+          </div>
+
+          <div class="field full-width">
+            <label>Profil OS / Box</label>
+            <div class="os-options">
+              <button
+                type="button"
+                class="os-option"
+                *ngFor="let option of osOptions"
+                [class.active]="osProfile === option.value"
+                (click)="updateOsProfile(option.value)"
+              >
+                <span class="os-title">{{ option.label }}</span>
+                <span class="os-desc">{{ option.description }}</span>
+                <span class="os-box">{{ option.box }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="network-help">
+          <strong>Réseau recommandé :</strong>
+          NAT + Private Network permet aux VM de communiquer entre elles tout en conservant un accès Internet.
+        </div>
+      </section>
+
+      <section class="page-card vm-card">
+        <div class="card-head">
+          <div>
+            <h3>Machines virtuelles du cluster</h3>
+            <p>Définissez chaque VM individuellement avant l’affectation des services.</p>
+          </div>
+
+          <button type="button" class="primary-btn" (click)="addVm()">
+            Ajouter une VM
+          </button>
+        </div>
+
+        <div class="vm-list">
+          <div class="vm-item" *ngFor="let vm of vms(); let i = index">
+            <div class="vm-item-head">
+              <h4>VM {{ i + 1 }}</h4>
+              <button
+                type="button"
+                class="remove-btn"
+                (click)="removeVm(vm.id)"
+                *ngIf="vmCount() > 2"
+              >
+                Supprimer
+              </button>
+            </div>
+
+            <div class="vm-grid">
+              <div class="field">
+                <label>Nom</label>
+                <input
+                  type="text"
+                  [(ngModel)]="vm.name"
+                  (ngModelChange)="updateVm()"
+                  placeholder="master"
+                />
+              </div>
+
+              <div class="field">
+                <label>IP privée</label>
+                <input
+                  type="text"
+                  [(ngModel)]="vm.privateIp"
+                  (ngModelChange)="updateVm()"
+                  placeholder="192.168.56.10"
+                />
+              </div>
+
+              <div class="field">
+                <label>CPU</label>
+                <input
+                  type="number"
+                  min="1"
+                  [(ngModel)]="vm.cpu"
+                  (ngModelChange)="updateVm()"
+                />
+              </div>
+
+              <div class="field">
+                <label>RAM (MB)</label>
+                <input
+                  type="number"
+                  min="512"
+                  step="512"
+                  [(ngModel)]="vm.ram"
+                  (ngModelChange)="updateVm()"
+                />
+              </div>
+
+              <div class="field">
+                <label>Disque (GB)</label>
+                <input
+                  type="number"
+                  min="10"
+                  [(ngModel)]="vm.disk"
+                  (ngModelChange)="updateVm()"
+                />
+              </div>
+
+              <div class="field readonly-field">
+                <label>Box</label>
+                <div class="readonly-value">{{ box }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="right-column">
+      <section class="page-card budget-card">
+        <h3>Budget hôte vs demande cluster</h3>
+
+        <div class="budget-grid">
+          <div class="budget-item">
+            <span>CPU hôte</span>
+            <strong>{{ hostCpuCores() ?? 'N/A' }}</strong>
+            <small>Demandés : {{ totalCpu() }}</small>
+          </div>
+
+          <div class="budget-item">
+            <span>RAM libre hôte</span>
+            <strong>{{ hostRamFreeGb() ?? 'N/A' }} GB</strong>
+            <small>Demandée : {{ totalRamGb() }} GB</small>
+          </div>
+
+          <div class="budget-item">
+            <span>Disque libre hôte</span>
+            <strong>{{ hostDiskFreeGb() ?? 'N/A' }} GB</strong>
+            <small>Demandé : {{ totalDiskGb() }} GB</small>
+          </div>
+
+          <div class="budget-item">
+            <span>VM définies</span>
+            <strong>{{ vmCount() }}</strong>
+            <small>Minimum requis : 2</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="page-card summary-card">
+        <h3>Résumé de l’infrastructure</h3>
+
+        <div class="summary-list">
+          <div class="summary-item">
+            <span>Cluster</span>
+            <strong>{{ clusterName || 'Non défini' }}</strong>
+          </div>
+
+          <div class="summary-item">
+            <span>Mode réseau</span>
+            <strong>
+              NAT + Private Network
+            </strong>
+          </div>
+
+          <div class="summary-item">
+            <span>Profil OS</span>
+            <strong>
+              {{
+                osProfile === 'ubuntu'
+                  ? 'Ubuntu'
+                  : osProfile === 'lubuntu'
+                  ? 'Lubuntu'
+                  : 'Jammy'
+              }}
+            </strong>
+          </div>
+
+          <div class="summary-item">
+            <span>CPU total</span>
+            <strong>{{ totalCpu() }}</strong>
+          </div>
+
+          <div class="summary-item">
+            <span>RAM totale</span>
+            <strong>{{ totalRamGb() }} GB</strong>
+          </div>
+
+          <div class="summary-item">
+            <span>Disque total</span>
+            <strong>{{ totalDiskGb() }} GB</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="page-card validation-card">
+        <div class="validation-head">
+          <h3>Validation de l’infrastructure</h3>
+          <div class="validation-counters">
+            <span class="counter error">{{ errorCount() }} erreur(s)</span>
+            <span class="counter warning">{{ warningCount() }} avertissement(s)</span>
+          </div>
+        </div>
+
+        <div class="validation-list">
+          <div
+            class="validation-item"
+            *ngFor="let item of validationItems()"
+            [class.ok]="item.level === 'ok'"
+            [class.warning]="item.level === 'warning'"
+            [class.error]="item.level === 'error'"
+          >
+            <div class="validation-badge" [class]="validationBadgeClass(item.level)">
+              {{ item.level === 'ok' ? 'OK' : item.level === 'warning' ? 'WARN' : 'ERR' }}
+            </div>
+
+            <div class="validation-content">
+              <h4>{{ item.label }}</h4>
+              <p>{{ item.message }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="navigation-actions">
+          <a routerLink="/app/host-check" class="ghost-link">Retour vérification hôte</a>
+
+          <button
+            type="button"
+            class="primary-btn"
+            [class.btn-disabled]="!isInfrastructureValid()"
+            (click)="goToServices()"
+          >
+            Valider l’infrastructure et continuer
+          </button>
+        </div>
+      </section>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,508 @@
+<div class="services-page">
+  <section class="info-banner page-card">
+    <div class="info-left">
+      <span class="section-tag">Services Big Data</span>
+      <h2 class="page-title">Configuration des services Big Data</h2>
+      <p class="page-subtitle">
+        Activez les plateformes nécessaires et répartissez leurs rôles sur les
+        machines virtuelles définies dans l’infrastructure.
+      </p>
+    </div>
+
+    <div class="info-right">
+      <h3>Stacks disponibles</h3>
+      <ul>
+        <li>Hadoop (Standard ou HA)</li>
+        <li>Spark (Standalone, YARN, HA)</li>
+        <li>Kafka (Combiné ou Séparé)</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="page-card infra-summary-card">
+    <div class="card-head">
+      <div>
+        <h3>Résumé de l’infrastructure importée</h3>
+        <p>
+          Les noms des VM restent ceux définis par l’utilisateur dans la page
+          Infrastructure.
+        </p>
+      </div>
+    </div>
+
+    <div class="infra-summary-grid">
+      <div class="summary-chip">
+        <span>Cluster</span>
+        <strong>{{ clusterName || 'Non défini' }}</strong>
+      </div>
+
+      <div class="summary-chip">
+        <span>VM disponibles</span>
+        <strong>{{ vms().length }}</strong>
+      </div>
+
+      <div class="summary-chip">
+        <span>Réseau</span>
+        <strong>{{
+          networkMode === 'nat-private' ? 'NAT + Private' : networkMode
+        }}</strong>
+      </div>
+
+      <div class="summary-chip">
+        <span>Box</span>
+        <strong>{{ box || 'Non définie' }}</strong>
+      </div>
+    </div>
+
+    <div class="vm-tags">
+      <span class="vm-tag" *ngFor="let vm of vms()">
+        {{ vm.name }} · {{ vm.privateIp }}
+      </span>
+    </div>
+  </section>
+
+  <section class="page-card platform-card">
+    <div class="card-head">
+      <div>
+        <h3>Activation des plateformes</h3>
+        <p>
+          Vous pouvez placer plusieurs stacks sur les mêmes VM si les ressources
+          sont limitées.
+        </p>
+      </div>
+    </div>
+
+    <div class="platform-grid">
+      <button
+        type="button"
+        class="platform-item"
+        [class.active]="hadoopEnabled"
+        (click)="togglePlatform('hadoop')"
+      >
+        <div class="platform-head">
+          <h4>Apache Hadoop</h4>
+          <span class="platform-badge available">Disponible</span>
+        </div>
+        <p>HDFS + YARN, en mode standard ou High Availability.</p>
+      </button>
+
+      <button
+        type="button"
+        class="platform-item"
+        [class.active]="sparkEnabled"
+        (click)="togglePlatform('spark')"
+      >
+        <div class="platform-head">
+          <h4>Apache Spark</h4>
+          <span class="platform-badge available">Disponible</span>
+        </div>
+        <p>Standalone, sur YARN, ou sur cluster Hadoop HA.</p>
+      </button>
+
+      <button
+        type="button"
+        class="platform-item"
+        [class.active]="kafkaEnabled"
+        (click)="togglePlatform('kafka')"
+      >
+        <div class="platform-head">
+          <h4>Apache Kafka</h4>
+          <span class="platform-badge available">Disponible</span>
+        </div>
+        <p>KRaft combiné ou séparé, prêt pour le streaming.</p>
+      </button>
+    </div>
+
+    <div class="mode-selector" *ngIf="hadoopEnabled">
+      <span class="mode-label">Mode Hadoop</span>
+
+      <div class="mode-buttons">
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="hadoopMode === 'standard'"
+          (click)="setHadoopMode('standard')"
+        >
+          Hadoop Standard
+        </button>
+
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="hadoopMode === 'ha'"
+          (click)="setHadoopMode('ha')"
+        >
+          Hadoop HA
+        </button>
+      </div>
+    </div>
+
+    <div class="mode-selector" *ngIf="sparkEnabled">
+      <span class="mode-label">Mode Spark</span>
+
+      <div class="mode-buttons">
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="sparkMode === 'standalone'"
+          (click)="setSparkMode('standalone')"
+        >
+          Spark Standalone
+        </button>
+
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="sparkMode === 'yarn'"
+          (click)="setSparkMode('yarn')"
+        >
+          Spark on YARN
+        </button>
+
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="sparkMode === 'ha'"
+          (click)="setSparkMode('ha')"
+        >
+          Spark on Hadoop HA
+        </button>
+      </div>
+    </div>
+
+    <div class="mode-selector" *ngIf="kafkaEnabled">
+      <span class="mode-label">Mode Kafka</span>
+
+      <div class="mode-buttons">
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="kafkaMode === 'combined'"
+          (click)="setKafkaMode('combined')"
+        >
+          Kafka combiné
+        </button>
+
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="kafkaMode === 'separated'"
+          (click)="setKafkaMode('separated')"
+        >
+          Kafka séparé
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="main-grid">
+    <div class="left-column">
+      <section class="page-card vm-services-card">
+        <div class="card-head">
+          <div>
+            <h3>Affectation des rôles par VM</h3>
+            <p>
+              Chaque VM peut porter plusieurs rôles selon les besoins du
+              cluster.
+            </p>
+          </div>
+        </div>
+
+        <div class="vm-service-list">
+          <div class="vm-service-item" *ngFor="let vm of vms()">
+            <div class="vm-service-head">
+              <div>
+                <h4>{{ vm.name }}</h4>
+                <p>
+                  {{ vm.privateIp }} · CPU {{ vm.cpu }} · RAM {{ vm.ram }} MB ·
+                  Disque {{ vm.disk }} GB
+                </p>
+              </div>
+            </div>
+
+            <div class="roles-block" *ngIf="hadoopEnabled">
+              <h5>Rôles Hadoop</h5>
+              <div class="role-grid">
+                <label class="role-item" *ngFor="let role of hadoopRoleOptions()">
+                  <input
+                    type="checkbox"
+                    [checked]="hasRole(vm.name, 'hadoop', role.key)"
+                    (change)="toggleRole(vm.name, 'hadoop', role.key)"
+                  />
+                  <span>{{ role.label }}</span>
+                </label>
+              </div>
+            </div>
+
+            <div
+              class="roles-block"
+              *ngIf="sparkEnabled && sparkMode === 'standalone'"
+            >
+              <h5>Rôles Spark</h5>
+              <div class="role-grid">
+                <label class="role-item" *ngFor="let role of sparkRoleOptions">
+                  <input
+                    type="checkbox"
+                    [checked]="hasRole(vm.name, 'spark', role.key)"
+                    (change)="toggleRole(vm.name, 'spark', role.key)"
+                  />
+                  <span>{{ role.label }}</span>
+                </label>
+              </div>
+            </div>
+
+            <div
+              class="roles-block"
+              *ngIf="sparkEnabled && (sparkMode === 'yarn' || sparkMode === 'ha')"
+            >
+              <h5>Spark</h5>
+              <div class="role-grid">
+                <label class="role-item disabled">
+                  <input type="checkbox" [checked]="true" disabled />
+                  <span>
+                    {{
+                      sparkMode === 'yarn'
+                        ? 'Spark exécuté via YARN sur cette VM'
+                        : 'Spark intégré au cluster Hadoop HA sur cette VM'
+                    }}
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="roles-block" *ngIf="kafkaEnabled">
+              <h5>Rôles Kafka</h5>
+
+              <div class="role-grid">
+                <label class="role-item" *ngFor="let role of kafkaRoleOptions()">
+                  <input
+                    type="checkbox"
+                    [checked]="hasRole(vm.name, 'kafka', role.key)"
+                    (change)="toggleRole(vm.name, 'kafka', role.key)"
+                  />
+                  <span>{{ role.label }}</span>
+                </label>
+              </div>
+
+              <p class="role-help" *ngIf="kafkaMode === 'combined'">
+                Chaque VM cochée porte à la fois le rôle Broker et Controller.
+              </p>
+
+              <p class="role-help" *ngIf="kafkaMode === 'separated'">
+                Vous pouvez séparer les Brokers et les Controllers sur des VM différentes.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="right-column">
+      <section class="page-card cluster-summary-card">
+        <h3>Résumé logique du cluster</h3>
+
+        <div class="summary-section" *ngIf="hadoopEnabled">
+          <h4>Hadoop {{ hadoopMode === 'ha' ? 'HA' : 'Standard' }}</h4>
+
+          <div class="summary-line">
+            <span>NameNode(s)</span>
+            <strong>{{
+              hadoopSummary().namenodes.length
+                ? hadoopSummary().namenodes.join(', ')
+                : 'Non défini'
+            }}</strong>
+          </div>
+
+          <div class="summary-line">
+            <span>DataNodes</span>
+            <strong>{{
+              hadoopSummary().datanodes.length
+                ? hadoopSummary().datanodes.join(', ')
+                : 'Non défini'
+            }}</strong>
+          </div>
+
+          <div class="summary-line" *ngIf="hadoopMode === 'ha'">
+            <span>JournalNodes</span>
+            <strong>{{
+              hadoopSummary().journalnodes.length
+                ? hadoopSummary().journalnodes.join(', ')
+                : 'Non défini'
+            }}</strong>
+          </div>
+
+          <div class="summary-line">
+            <span>ResourceManager</span>
+            <strong>{{
+              hadoopSummary().resourcemanagers.length
+                ? hadoopSummary().resourcemanagers.join(', ')
+                : 'Non défini'
+            }}</strong>
+          </div>
+
+          <div class="summary-line">
+            <span>NodeManagers</span>
+            <strong>{{
+              hadoopSummary().nodemanagers.length
+                ? hadoopSummary().nodemanagers.join(', ')
+                : 'Non défini'
+            }}</strong>
+          </div>
+        </div>
+
+        <div class="summary-section" *ngIf="sparkEnabled">
+          <h4>Spark</h4>
+
+          <div class="summary-line">
+            <span>Mode</span>
+            <strong>{{ sparkModeLabel() }}</strong>
+          </div>
+
+          <ng-container *ngIf="sparkMode === 'standalone'">
+            <div class="summary-line">
+              <span>Master</span>
+              <strong>{{
+                sparkSummary().masters.length
+                  ? sparkSummary().masters.join(', ')
+                  : 'Non défini'
+              }}</strong>
+            </div>
+
+            <div class="summary-line">
+              <span>Workers</span>
+              <strong>{{
+                sparkSummary().workers.length
+                  ? sparkSummary().workers.join(', ')
+                  : 'Non défini'
+              }}</strong>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="sparkMode === 'yarn'">
+            <div class="summary-line">
+              <span>Exécution</span>
+              <strong>Via YARN (ResourceManager / NodeManagers)</strong>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="sparkMode === 'ha'">
+            <div class="summary-line">
+              <span>Exécution</span>
+              <strong>Via cluster Hadoop HA / YARN HA</strong>
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="summary-section" *ngIf="kafkaEnabled">
+          <h4>Kafka</h4>
+
+          <div class="summary-line">
+            <span>Mode</span>
+            <strong>{{ kafkaModeLabel() }}</strong>
+          </div>
+
+          <ng-container *ngIf="kafkaMode === 'combined'">
+            <div class="summary-line">
+              <span>Kafka Nodes</span>
+              <strong>{{
+                kafkaSummary().nodes.length
+                  ? kafkaSummary().nodes.join(', ')
+                  : 'Non défini'
+              }}</strong>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="kafkaMode === 'separated'">
+            <div class="summary-line">
+              <span>Brokers</span>
+              <strong>{{
+                kafkaSummary().brokers.length
+                  ? kafkaSummary().brokers.join(', ')
+                  : 'Non défini'
+              }}</strong>
+            </div>
+
+            <div class="summary-line">
+              <span>Controllers</span>
+              <strong>{{
+                kafkaSummary().controllers.length
+                  ? kafkaSummary().controllers.join(', ')
+                  : 'Non défini'
+              }}</strong>
+            </div>
+          </ng-container>
+        </div>
+      </section>
+
+      <section class="page-card validation-card">
+        <div class="validation-head">
+          <h3>Validation des services</h3>
+          <div class="validation-counters">
+            <span class="counter error">{{ errorCount() }} erreur(s)</span>
+            <span class="counter warning">{{ warningCount() }} avertissement(s)</span>
+          </div>
+        </div>
+
+        <div class="validation-list">
+          <div
+            class="validation-item"
+            *ngFor="let item of validationItems()"
+            [class.ok]="item.level === 'ok'"
+            [class.warning]="item.level === 'warning'"
+            [class.error]="item.level === 'error'"
+          >
+            <div class="validation-badge" [class]="validationBadgeClass(item.level)">
+              {{ item.level === 'ok' ? 'OK' : item.level === 'warning' ? 'WARN' : 'ERR' }}
+            </div>
+
+            <div class="validation-content">
+              <h4>{{ item.label }}</h4>
+              <p>{{ item.message }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="backend-feedback"
+          *ngIf="backendErrors().length || backendWarnings().length || backendSuggestions().length"
+        >
+          <div class="feedback-block" *ngIf="backendErrors().length">
+            <h4>Erreurs backend</h4>
+            <ul>
+              <li *ngFor="let error of backendErrors()">{{ error }}</li>
+            </ul>
+          </div>
+
+          <div class="feedback-block" *ngIf="backendWarnings().length">
+            <h4>Avertissements backend</h4>
+            <ul>
+              <li *ngFor="let warning of backendWarnings()">{{ warning }}</li>
+            </ul>
+          </div>
+
+          <div class="feedback-block" *ngIf="backendSuggestions().length">
+            <h4>Suggestions backend</h4>
+            <ul>
+              <li *ngFor="let suggestion of backendSuggestions()">{{ suggestion }}</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="navigation-actions">
+          <a routerLink="/app/infrastructure" class="ghost-link">
+            Retour Infrastructure
+          </a>
+
+          <button
+            type="button"
+            class="primary-btn"
+            [class.btn-disabled]="!isServicesValid() || loading()"
+            (click)="goToValidation()"
+          >
+            {{ loading() ? 'Validation en cours...' : 'Valider les services et continuer' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  </section>
+</div>

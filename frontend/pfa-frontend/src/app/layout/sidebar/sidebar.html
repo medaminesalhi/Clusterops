@@ -1,0 +1,25 @@
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-badge">CO</div>
+    <h2>ClusterOps <span>Platform</span></h2>
+    <p>Big Data Automation Platform</p>
+  </div>
+
+  <nav class="menu">
+    @for (item of menuItems; track item.route) {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        class="menu-item"
+      >
+        <span class="menu-label">{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    <button type="button" class="menu-item logout-item" (click)="logout()">
+      <span class="menu-label">Déconnexion</span>
+    </button>
+  </div>
+</aside>

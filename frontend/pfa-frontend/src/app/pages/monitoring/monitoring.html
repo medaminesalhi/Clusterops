@@ -1,0 +1,398 @@
+<div class="healthcare-page">
+  <div *ngIf="isLoading" class="state-box loading">
+    Chargement des données de healthcare...
+  </div>
+
+  <div *ngIf="errorMessage" class="state-box error">
+    {{ errorMessage }}
+  </div>
+
+  <div *ngIf="actionMessage" class="state-box success">
+    {{ actionMessage }}
+  </div>
+
+  <div *ngIf="actionError" class="state-box error">
+    {{ actionError }}
+  </div>
+
+  <ng-container *ngIf="data as vm">
+    <section class="hero-shell">
+      <div class="hero-panel">
+        <div class="hero-left">
+          <div class="eyebrow">Healthcare Center</div>
+
+          <h1>État opérationnel et contrôle du cluster</h1>
+
+          <p class="hero-text">
+            Visualisez l’état réel du cluster, des nœuds, des services déployés
+            et des accès disponibles depuis une interface claire et orientée exploitation.
+          </p>
+
+          <div class="hero-actions">
+            <button
+              class="btn btn-primary"
+              (click)="startCluster()"
+              [disabled]="actionLoading !== ''"
+            >
+              {{ actionLoading === 'start' ? 'Démarrage...' : 'Démarrer' }}
+            </button>
+
+            <button
+              class="btn btn-secondary"
+              (click)="stopCluster()"
+              [disabled]="actionLoading !== ''"
+            >
+              {{ actionLoading === 'stop' ? 'Arrêt...' : 'Arrêter' }}
+            </button>
+
+            <button
+              class="btn btn-dark"
+              (click)="restartCluster()"
+              [disabled]="actionLoading !== ''"
+            >
+              {{ actionLoading === 'restart' ? 'Redémarrage...' : 'Redémarrer' }}
+            </button>
+
+            <button
+              class="btn btn-light"
+              (click)="refresh()"
+              [disabled]="isLoading"
+            >
+              Actualiser
+            </button>
+
+            <button
+              class="btn btn-light"
+              (click)="goToAdvancedMonitoring()"
+            >
+              Monitoring avancé
+            </button>
+          </div>
+
+          <div class="hero-inline-stats">
+            <div class="inline-stat">
+              <span>Cluster</span>
+              <strong>{{ vm.summary.clusterName }}</strong>
+            </div>
+
+            <div class="inline-stat">
+              <span>Master IP</span>
+              <strong>{{ vm.summary.masterHost }}</strong>
+            </div>
+
+            <div class="inline-stat">
+              <span>Dernière mise à jour</span>
+              <strong>{{ vm.summary.lastRefresh }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-right">
+          <div class="status-panel">
+            <span class="panel-label">État global</span>
+            <div class="status-pill" [ngClass]="getClusterStatusClass()">
+              {{ getClusterStatusLabel() }}
+            </div>
+
+            <div class="status-grid">
+              <div class="status-mini-card">
+                <span>Nœuds actifs</span>
+                <strong>{{ vm.summary.activeNodes }}</strong>
+              </div>
+
+              <div class="status-mini-card">
+                <span>Services actifs</span>
+                <strong>{{ vm.metrics.servicesRunning }}</strong>
+              </div>
+
+              <div class="status-mini-card">
+                <span>Workers</span>
+                <strong>{{ vm.summary.workerCount }}</strong>
+              </div>
+
+              <div class="status-mini-card">
+                <span>Cluster détecté</span>
+                <strong>{{ vm.summary.clusterDetected ? 'Oui' : 'Non' }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="overview-grid">
+      <div class="overview-card">
+        <span class="overview-label">Services déployés</span>
+        <strong>{{ getServicesLabel() }}</strong>
+        <small>Plateformes activées sur ce cluster</small>
+      </div>
+
+      <div class="overview-card">
+        <span class="overview-label">CPU moyen</span>
+        <strong>{{ vm.metrics.averageCpu }}%</strong>
+        <small>Charge moyenne observée</small>
+      </div>
+
+      <div class="overview-card">
+        <span class="overview-label">Mémoire moyenne</span>
+        <strong>{{ vm.metrics.averageMemory }}%</strong>
+        <small>Consommation RAM</small>
+      </div>
+
+      <div class="overview-card">
+        <span class="overview-label">Disque moyen</span>
+        <strong>{{ vm.metrics.averageDisk }}%</strong>
+        <small>Occupation stockage</small>
+      </div>
+    </section>
+
+    <section class="health-section panel-block">
+      <div class="section-header">
+        <div>
+          <h2>Vue santé des composants</h2>
+          <p>Lecture rapide de l’état global des éléments critiques du cluster.</p>
+        </div>
+
+        <div class="header-actions">
+          <button class="ghost-btn" (click)="openTerminal('versions')">
+            Voir les versions
+          </button>
+          <button class="ghost-btn" (click)="openTerminal('diagnostics')">
+            Ouvrir le terminal
+          </button>
+        </div>
+      </div>
+
+      <div class="health-grid">
+        <div class="health-card" *ngFor="let card of vm.healthCards; trackBy: trackByCard">
+          <div class="health-card-top">
+            <span>{{ card.title }}</span>
+            <span class="health-dot" [ngClass]="getHealthClass(card.status)"></span>
+          </div>
+          <strong>{{ card.value }}</strong>
+          <small>{{ card.subtitle }}</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics-services-layout">
+      <div class="metrics-panel panel-block">
+        <div class="section-header">
+          <div>
+            <h2>Métriques cluster</h2>
+            <p>Indicateurs moyens de charge et disponibilité.</p>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-head">
+            <span>CPU moyen</span>
+            <strong>{{ vm.metrics.averageCpu }}%</strong>
+          </div>
+          <div class="progress">
+            <div
+              class="progress-bar"
+              [ngClass]="getProgressClass(vm.metrics.averageCpu)"
+              [style.width.%]="vm.metrics.averageCpu"
+            ></div>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-head">
+            <span>Mémoire moyenne</span>
+            <strong>{{ vm.metrics.averageMemory }}%</strong>
+          </div>
+          <div class="progress">
+            <div
+              class="progress-bar"
+              [ngClass]="getProgressClass(vm.metrics.averageMemory)"
+              [style.width.%]="vm.metrics.averageMemory"
+            ></div>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-head">
+            <span>Disque moyen</span>
+            <strong>{{ vm.metrics.averageDisk }}%</strong>
+          </div>
+          <div class="progress">
+            <div
+              class="progress-bar"
+              [ngClass]="getProgressClass(vm.metrics.averageDisk)"
+              [style.width.%]="vm.metrics.averageDisk"
+            ></div>
+          </div>
+        </div>
+
+        <div class="metrics-mini-grid">
+          <div class="mini-metric">
+            <span>Nœuds UP</span>
+            <strong>{{ vm.metrics.nodesUp }}</strong>
+          </div>
+          <div class="mini-metric">
+            <span>Services actifs</span>
+            <strong>{{ vm.metrics.servicesRunning }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="access-panel panel-block">
+        <div class="section-header">
+          <div>
+            <h2>Accès services</h2>
+            <p>Liens d’accès réels avec l’IP correcte du master.</p>
+          </div>
+        </div>
+
+        <div class="endpoint-list">
+          <div class="endpoint-row" *ngFor="let endpoint of vm.endpoints; trackBy: trackById">
+            <div class="endpoint-info">
+              <strong>{{ endpoint.name }}</strong>
+              <span>{{ formatEndpointUrl(endpoint.url) }}</span>
+            </div>
+
+            <div class="endpoint-actions">
+              <span class="endpoint-status" [ngClass]="getHealthClass(endpoint.status)"></span>
+              <button
+                class="open-btn"
+                [disabled]="!endpoint.openable"
+                (click)="openEndpoint(formatEndpointUrl(endpoint.url))"
+              >
+                Ouvrir
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="table-section panel-block">
+      <div class="section-header">
+        <div>
+          <h2>Nœuds du cluster</h2>
+          <p>État détaillé des machines et de leur disponibilité courante.</p>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Hostname</th>
+              <th>IP</th>
+              <th>Rôle</th>
+              <th>SSH</th>
+              <th>CPU</th>
+              <th>RAM</th>
+              <th>Disque</th>
+              <th>Uptime</th>
+              <th>État</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let node of vm.nodes; trackBy: trackById">
+              <td>{{ node.hostname }}</td>
+              <td>{{ node.ip }}</td>
+              <td>{{ node.role }}</td>
+              <td>{{ node.sshReachable ? 'OK' : 'KO' }}</td>
+              <td>{{ node.cpuUsage }}%</td>
+              <td>{{ node.memoryUsage }}%</td>
+              <td>{{ node.diskUsage }}%</td>
+              <td>{{ node.uptime }}</td>
+              <td>
+                <span class="table-status" [ngClass]="getHealthClass(node.status)"></span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="table-section panel-block">
+      <div class="section-header">
+        <div>
+          <h2>Services déployés</h2>
+          <p>État réel des services installés, ports, URLs et messages.</p>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>Catégorie</th>
+              <th>Installé</th>
+              <th>Running</th>
+              <th>Port</th>
+              <th>URL</th>
+              <th>Message</th>
+              <th>État</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let service of vm.services; trackBy: trackById">
+              <td>{{ service.name }}</td>
+              <td>{{ service.category }}</td>
+              <td>{{ service.installed ? 'Oui' : 'Non' }}</td>
+              <td>{{ service.running ? 'Oui' : 'Non' }}</td>
+              <td>{{ service.port ?? '-' }}</td>
+              <td>{{ formatEndpointUrl(service.url ?? '-') }}</td>
+              <td>{{ service.message }}</td>
+              <td>
+                <span class="table-status" [ngClass]="getHealthClass(service.status)"></span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="diagnostics-section panel-block">
+      <div class="section-header">
+        <div>
+          <h2>Diagnostics & vérifications</h2>
+          <p>Événements récents, états remontés et recommandations opérationnelles.</p>
+        </div>
+      </div>
+
+      <div class="diagnostic-list">
+        <div class="diagnostic-item" *ngFor="let item of vm.diagnostics; trackBy: trackByDiagnostic">
+          <div class="diagnostic-left">
+            <span class="diagnostic-level" [ngClass]="item.level">{{ item.level }}</span>
+            <div>
+              <strong>{{ item.source }}</strong>
+              <p>{{ item.message }}</p>
+            </div>
+          </div>
+          <span class="diagnostic-time">{{ item.timestamp }}</span>
+        </div>
+      </div>
+    </section>
+  </ng-container>
+
+  <div class="terminal-modal" *ngIf="showTerminal">
+    <div class="terminal-backdrop" (click)="closeTerminal()"></div>
+
+    <div class="terminal-window">
+      <div class="terminal-header">
+        <div class="terminal-dots">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <strong>{{ getTerminalTitle() }}</strong>
+        <button class="terminal-close" (click)="closeTerminal()">×</button>
+      </div>
+
+      <div class="terminal-body">
+        <div class="terminal-line" *ngFor="let line of terminalLines">
+          <span class="prompt">healthcare@cluster:~$</span>
+          <span>{{ line }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
